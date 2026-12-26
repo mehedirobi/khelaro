@@ -580,7 +580,7 @@ const MyTurfs = () => {
 
                 <Link
                   to={`/owner-dashboard/bookings?turfId=${encodeURIComponent(turf._id)}`}
-                  className="mt-2 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-gray-900 px-3 py-2.5 text-sm font-semibold text-white transition hover:bg-gray-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:bg-gray-800 dark:hover:bg-gray-700"
+                  className="mt-2 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-3 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:bg-gray-800 dark:hover:bg-gray-700"
                 >
                   <CalendarDays size={16} />
                   View Bookings

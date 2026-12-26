@@ -249,7 +249,7 @@ const TurfCard = ({ turf }) => {
         icon: "info",
         title: "Login required",
         text: "Please login to save turfs to your wishlist.",
-        confirmButtonColor: "#059669",
+        confirmButtonColor: "#1f7045",
       });
 
       return;
@@ -319,7 +319,7 @@ const TurfCard = ({ turf }) => {
         text:
           error?.message ||
           "Unable to update wishlist. Please try again.",
-        confirmButtonColor: "#059669",
+        confirmButtonColor: "#1f7045",
       });
     } finally {
       setWishlistLoading(false);
@@ -546,7 +546,7 @@ const TurfCard = ({ turf }) => {
               <Link
                 to={`/turfs/${encodeURIComponent(turfId)}`}
                 aria-label={`View details for ${turfName}`}
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-gray-900 px-3.5 py-2.5 text-xs font-semibold text-white shadow-sm transition-all duration-200 hover:bg-emerald-600 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2"
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2.5 text-xs font-semibold text-white shadow-sm transition-all duration-200 hover:bg-emerald-700 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2"
               >
                 View details
 

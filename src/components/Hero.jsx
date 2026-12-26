@@ -99,12 +99,16 @@ const Hero = () => {
   ];
 
   return (
-    <section className="relative overflow-hidden bg-gradient-to-b from-emerald-50/70 via-white to-white">
+    <section className="relative overflow-hidden bg-gray-950">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-br from-emerald-950/50 via-gray-950/95 to-gray-950"
+      />
 
       {/* Subtle Background Decoration */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -right-32 -top-32 h-96 w-96 rounded-full bg-emerald-100/50 blur-3xl"
+        className="pointer-events-none absolute -right-32 -top-32 h-96 w-96 rounded-full bg-emerald-500/15 blur-3xl"
       />
 
       <div className="relative mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8 lg:py-24">
@@ -113,13 +117,13 @@ const Hero = () => {
         <div className="mx-auto max-w-4xl text-center">
 
           {/* Badge */}
-          <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-emerald-100 bg-white px-3.5 py-2 text-xs font-semibold text-emerald-700 shadow-sm">
-            <span className="h-2 w-2 rounded-full bg-emerald-500" />
+          <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3.5 py-2 text-xs font-semibold text-emerald-200 shadow-sm">
+            <span className="h-2 w-2 rounded-full bg-emerald-400" />
             Your Game Starts Here
           </div>
 
           {/* Heading */}
-          <h1 className="text-4xl font-extrabold leading-[1.15] tracking-tight text-gray-950 sm:text-5xl md:text-6xl">
+          <h1 className="text-4xl font-extrabold leading-[1.15] tracking-tight text-white sm:text-5xl md:text-6xl">
             Find Your Game.
             <span className="mt-1 block text-emerald-600">
               Book Your Turf.
@@ -127,7 +131,7 @@ const Hero = () => {
           </h1>
 
           {/* Description */}
-          <p className="mx-auto mt-5 max-w-2xl text-sm leading-7 text-gray-500 sm:text-base">
+          <p className="mx-auto mt-5 max-w-2xl text-sm leading-7 text-gray-300 sm:text-base">
             Discover the best sports turfs around Dhaka. Choose
             your favorite sport, find the perfect venue, and book
             your next game effortlessly.
@@ -303,7 +307,7 @@ const Hero = () => {
           </form>
 
           {/* Search Hint */}
-          <p className="mt-3 text-center text-xs text-gray-400">
+          <p className="mt-3 text-center text-xs text-gray-300">
             Find the right venue for your next game.
           </p>
         </div>
@@ -317,7 +321,7 @@ const Hero = () => {
           ].map((item) => (
             <div
               key={item}
-              className="flex items-center gap-2 text-xs font-medium text-gray-500 sm:text-sm"
+              className="flex items-center gap-2 text-xs font-medium text-gray-300 sm:text-sm"
             >
               <CheckCircle2
                 size={16}
@@ -333,7 +337,7 @@ const Hero = () => {
           <button
             type="button"
             onClick={() => navigate("/turfs")}
-            className="group inline-flex items-center gap-2 text-sm font-semibold text-emerald-700 transition-colors hover:text-emerald-800"
+            className="group inline-flex items-center gap-2 text-sm font-semibold text-emerald-300 transition-colors hover:text-white"
           >
             Explore all turfs
             <ArrowRight
@@ -352,22 +356,22 @@ const Hero = () => {
           min-height: 62px;
           align-items: center;
           gap: 12px;
-          border: 1px solid #f3f4f6;
+          border: 1px solid var(--color-gray-200);
           border-radius: 12px;
-          background: #f9fafb;
+          background: var(--color-gray-50);
           padding: 10px 14px;
           transition: all 200ms ease;
         }
 
         .search-input-group:hover {
-          border-color: #d1fae5;
-          background: #f7fdf9;
+          border-color: var(--color-green-200);
+          background: var(--color-green-50);
         }
 
         .search-input-group:focus-within {
-          border-color: #86efac;
+          border-color: var(--color-green-300);
           background: white;
-          box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.08);
+          box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-green-500) 12%, transparent);
         }
 
         .search-icon {
@@ -383,7 +387,7 @@ const Hero = () => {
         .search-label {
           display: block;
           margin-bottom: 3px;
-          color: #9ca3af;
+          color: var(--color-gray-500);
           font-size: 10px;
           font-weight: 700;
           letter-spacing: 0.07em;
@@ -396,7 +400,7 @@ const Hero = () => {
           min-width: 0;
           border: none;
           background: transparent;
-          color: #1f2937;
+          color: var(--color-gray-900);
           font-size: 13px;
           font-weight: 600;
           outline: none;
@@ -404,7 +408,7 @@ const Hero = () => {
 
         .search-control option {
           background: white;
-          color: #1f2937;
+          color: var(--color-gray-900);
         }
 
         .search-control:focus-visible {

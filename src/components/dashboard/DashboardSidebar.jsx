@@ -260,7 +260,7 @@ const DashboardSidebar = () => {
                   "text-[13px] font-semibold transition-all duration-200",
                   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 focus-visible:ring-offset-2",
                   isActive
-                    ? "bg-green-50 text-green-700"
+                    ? "bg-green-700 text-white"
                     : "text-gray-500 hover:bg-gray-50 hover:text-gray-900",
                 ].join(" ")
               }
@@ -280,7 +280,7 @@ const DashboardSidebar = () => {
                     className={[
                       "shrink-0 transition-transform duration-200",
                       isActive
-                        ? "text-green-600"
+                        ? "text-white"
                         : "text-gray-400 group-hover:text-gray-700 group-hover:scale-105",
                     ].join(" ")}
                     aria-hidden="true"
@@ -289,7 +289,7 @@ const DashboardSidebar = () => {
                   <span className="flex-1">{name}</span>
 
                   {isActive && (
-                    <span className="h-1.5 w-1.5 rounded-full bg-green-600" />
+                    <span className="h-1.5 w-1.5 rounded-full bg-white" />
                   )}
                 </>
               )}

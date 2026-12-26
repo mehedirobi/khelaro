@@ -774,7 +774,7 @@ const LocationSection = () => {
           z-index: 0;
           width: 100%;
           height: 430px;
-          background: #f3f4f6;
+          background: var(--color-gray-100);
         }
 
         .khelaro-map-marker {
@@ -789,10 +789,10 @@ const LocationSection = () => {
           align-items: center;
           justify-content: center;
           color: white;
-          background: #16a34a;
+          background: var(--color-green-600);
           border: 3px solid white;
           border-radius: 50% 50% 50% 8px;
-          box-shadow: 0 4px 12px rgba(22, 101, 52, 0.3);
+          box-shadow: 0 4px 12px color-mix(in srgb, var(--color-green-700) 30%, transparent);
           transform: rotate(-45deg);
           transition: background-color 180ms ease;
         }
@@ -802,7 +802,7 @@ const LocationSection = () => {
         }
 
         .khelaro-map-marker:hover .khelaro-marker-pin {
-          background: #15803d;
+          background: var(--color-green-700);
         }
 
         .khelaro-location-map .leaflet-popup-content-wrapper {
@@ -815,7 +815,7 @@ const LocationSection = () => {
         }
 
         .khelaro-location-map .leaflet-control-zoom a {
-          color: #374151;
+          color: var(--color-gray-700);
         }
 
         @media (max-width: 640px) {

@@ -152,7 +152,7 @@ const OwnerDashboardLayout = () => {
                 className={({ isActive }) =>
                   `flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition ${
                     isActive
-                      ? "bg-green-50 text-green-600"
+                      ? "bg-green-700 text-white"
                       : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
                   }`
                 }

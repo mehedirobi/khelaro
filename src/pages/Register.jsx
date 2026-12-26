@@ -288,7 +288,7 @@ const Register = () => {
   };
 
   return (
-    <main className="relative min-h-[calc(100vh-72px)] overflow-hidden bg-[#f8faf9] px-4 py-8 sm:px-6 lg:px-8">
+    <main className="relative min-h-[calc(100vh-72px)] overflow-hidden bg-gray-50 px-4 py-8 sm:px-6 lg:px-8">
       {/* Background decoration */}
       <div
         aria-hidden="true"
@@ -304,7 +304,7 @@ const Register = () => {
         <div className="grid w-full overflow-hidden rounded-3xl border border-gray-200/80 bg-white shadow-[0_24px_80px_-35px_rgba(15,23,42,0.18)] lg:grid-cols-2">
 
           {/* Left brand panel */}
-          <section className="relative hidden overflow-hidden bg-[#f0fdf4] p-10 lg:flex lg:flex-col lg:justify-between xl:p-14">
+          <section className="relative hidden overflow-hidden bg-green-50 p-10 lg:flex lg:flex-col lg:justify-between xl:p-14">
             {/* Decorative elements */}
             <div
               aria-hidden="true"

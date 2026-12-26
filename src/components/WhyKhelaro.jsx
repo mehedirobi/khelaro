@@ -80,7 +80,7 @@ const WhyKhelaro = () => {
                   +
                 </div>
 
-                <div className="flex h-9 w-9 items-center justify-center rounded-full border-2 border-gray-50 bg-gray-900 text-xs font-bold text-white">
+                <div className="flex h-9 w-9 items-center justify-center rounded-full border-2 border-gray-50 bg-green-600 text-xs font-bold text-white">
                   ✓
                 </div>
               </div>

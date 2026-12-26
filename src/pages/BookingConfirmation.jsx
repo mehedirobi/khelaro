@@ -218,7 +218,7 @@ const BookingConfirmation = () => {
               onClick={() =>
                 setRetryKey((current) => current + 1)
               }
-              className="group inline-flex items-center justify-center gap-2 rounded-xl bg-gray-900 px-5 py-3 text-sm font-semibold text-white transition-all duration-300 hover:-translate-y-0.5 hover:bg-gray-800 active:scale-[0.98]"
+              className="group inline-flex items-center justify-center gap-2 rounded-xl bg-green-600 px-5 py-3 text-sm font-semibold text-white transition-all duration-300 hover:-translate-y-0.5 hover:bg-green-700 active:scale-[0.98]"
             >
               <RefreshCw
                 size={16}

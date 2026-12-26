@@ -583,7 +583,7 @@ const BookingSuccess = () => {
                   (value) => value + 1
                 )
               }
-              className="group inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-gray-900 px-4 text-sm font-semibold text-white transition-all duration-300 hover:-translate-y-0.5 hover:bg-gray-800 active:scale-[0.98]"
+              className="group inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-green-600 px-4 text-sm font-semibold text-white transition-all duration-300 hover:-translate-y-0.5 hover:bg-green-700 active:scale-[0.98]"
             >
               <RefreshCw
                 size={16}

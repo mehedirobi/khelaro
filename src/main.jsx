@@ -26,7 +26,7 @@ createRoot(rootElement).render(
           duration: 3000,
           style: {
             borderRadius: "12px",
-            background: "#111827",
+            background: "#101827",
             color: "#fff",
             fontSize: "14px",
             fontWeight: "500",
@@ -34,14 +34,14 @@ createRoot(rootElement).render(
           success: {
             duration: 3000,
             iconTheme: {
-              primary: "#22c55e",
+              primary: "#1f7045",
               secondary: "#fff",
             },
           },
           error: {
             duration: 4000,
             iconTheme: {
-              primary: "#ef4444",
+              primary: "#c23630",
               secondary: "#fff",
             },
           },

@@ -92,7 +92,7 @@ const HowItWorks = () => {
                   </div>
 
                   {/* Number */}
-                  <span className="absolute -right-2 -top-2 flex h-8 w-8 items-center justify-center rounded-full border-4 border-gray-50 bg-gray-950 text-[10px] font-bold tracking-wide text-white shadow-sm transition-all duration-300 group-hover:border-green-50 group-hover:bg-green-600">
+                  <span className="absolute -right-2 -top-2 flex h-8 w-8 items-center justify-center rounded-full border-4 border-gray-50 bg-green-600 text-[10px] font-bold tracking-wide text-white shadow-sm transition-all duration-300 group-hover:border-green-50 group-hover:bg-green-700">
                     {step.number}
                   </span>
                 </div>

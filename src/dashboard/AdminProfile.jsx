@@ -57,7 +57,7 @@ const AdminProfile = () => {
       {/* Profile Card */}
       <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
 
-        <div className="bg-gray-950 px-6 py-8 sm:px-8">
+        <div className="bg-green-50 px-6 py-8 sm:px-8">
 
           <div className="flex flex-col items-center gap-4 sm:flex-row">
 
@@ -65,7 +65,7 @@ const AdminProfile = () => {
               <img
                 src={photo}
                 alt={name}
-                className="h-20 w-20 rounded-full border-4 border-white/10 object-cover"
+                className="h-20 w-20 rounded-full border-4 border-white object-cover shadow-sm"
               />
             ) : (
               <div className="flex h-20 w-20 items-center justify-center rounded-full bg-green-600 text-2xl font-bold text-white">
@@ -75,15 +75,15 @@ const AdminProfile = () => {
 
             <div className="text-center sm:text-left">
 
-              <h2 className="text-xl font-bold text-white">
+              <h2 className="text-xl font-bold text-gray-900">
                 {name}
               </h2>
 
-              <p className="mt-1 text-sm text-gray-400">
+              <p className="mt-1 text-sm text-gray-600">
                 {email}
               </p>
 
-              <div className="mt-3 inline-flex items-center gap-2 rounded-full bg-green-500/10 px-3 py-1.5 text-xs font-semibold text-green-400">
+              <div className="mt-3 inline-flex items-center gap-2 rounded-full bg-green-100 px-3 py-1.5 text-xs font-semibold text-green-800">
                 <ShieldCheck size={14} />
                 Administrator
               </div>

@@ -91,7 +91,7 @@ const Footer = () => {
   const currentYear = new Date().getFullYear();
 
   return (
-    <footer className="border-t border-gray-100 bg-white">
+    <footer className="border-t border-gray-800 bg-gray-950">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
 
         {/* Main Footer */}
@@ -104,17 +104,17 @@ const Footer = () => {
               aria-label="Khelaro home"
               className="inline-flex items-center gap-2.5"
             >
-             <Logo></Logo>
+              <Logo light />
             </Link>
 
-            <p className="mt-3 max-w-[260px] text-[13px] leading-6 text-gray-500">
+            <p className="mt-3 max-w-[260px] text-[13px] leading-6 text-gray-300">
               Discover and book sports turfs around Dhaka.
               Find your game and get ready to play.
             </p>
 
             <Link
               to="/turfs"
-              className="group mt-4 inline-flex items-center gap-1.5 text-[13px] font-semibold text-emerald-700 transition-colors hover:text-emerald-800"
+              className="group mt-4 inline-flex items-center gap-1.5 text-[13px] font-semibold text-emerald-300 transition-colors hover:text-white"
             >
               Explore turfs
               <ArrowRight
@@ -133,7 +133,7 @@ const Footer = () => {
                     key={social.name}
                     href={social.href}
                     aria-label={social.name}
-                    className={`flex h-8 w-8 items-center justify-center rounded-lg bg-gray-50 ${social.color} ${social.hover} transition-colors duration-200`}
+                    className={`flex h-8 w-8 items-center justify-center rounded-lg bg-gray-800 ${social.color} ${social.hover} transition-colors duration-200`}
                   >
                     <Icon size={14} />
                   </a>
@@ -144,7 +144,7 @@ const Footer = () => {
 
           {/* Platform */}
           <div>
-            <h3 className="text-[13px] font-bold text-gray-900">
+            <h3 className="text-[13px] font-bold text-white">
               Platform
             </h3>
 
@@ -157,7 +157,7 @@ const Footer = () => {
 
           {/* Support */}
           <div>
-            <h3 className="text-[13px] font-bold text-gray-900">
+            <h3 className="text-[13px] font-bold text-white">
               Support
             </h3>
 
@@ -170,7 +170,7 @@ const Footer = () => {
 
           {/* Contact */}
           <div>
-            <h3 className="text-[13px] font-bold text-gray-900">
+            <h3 className="text-[13px] font-bold text-white">
               Get in Touch
             </h3>
 
@@ -179,7 +179,7 @@ const Footer = () => {
                 const Icon = item.icon;
 
                 const content = (
-                  <span className="flex items-center gap-2.5 text-[13px] text-gray-500 transition-colors hover:text-gray-900">
+                  <span className="flex items-center gap-2.5 text-[13px] text-gray-300 transition-colors hover:text-white">
                     <Icon
                       size={16}
                       className={`shrink-0 ${item.color}`}
@@ -203,7 +203,7 @@ const Footer = () => {
         </div>
 
         {/* Footer Bottom */}
-        <div className="flex flex-col gap-3 border-t border-gray-100 py-5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 border-t border-gray-800 py-5 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-xs text-gray-400">
             © {currentYear} Khelaro. All rights reserved.
           </p>

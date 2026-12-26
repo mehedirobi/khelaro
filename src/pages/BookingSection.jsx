@@ -624,7 +624,7 @@ const BookingSection = () => {
               onClick={() =>
                 window.location.reload()
               }
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-gray-900 px-5 py-3 text-sm font-semibold text-white transition hover:-translate-y-0.5 hover:bg-gray-800"
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-green-600 px-5 py-3 text-sm font-semibold text-white transition hover:-translate-y-0.5 hover:bg-green-700"
             >
               <RefreshCw size={16} />
               Try again
@@ -1259,14 +1259,14 @@ const BookingSection = () => {
                                       ? "scale-[1.02] border-green-600 bg-green-600 text-white shadow-md shadow-green-600/20"
                                       : status ===
                                         "booked"
-                                      ? "cursor-not-allowed border-red-100 bg-red-50 text-red-400"
+                                      ? "cursor-not-allowed border-gray-200 bg-gray-100 text-gray-600"
                                       : status ===
                                         "past"
                                       ? "cursor-not-allowed border-gray-100 bg-gray-50 text-gray-300"
                                       : status ===
                                         "closed"
                                       ? "cursor-not-allowed border-gray-100 bg-gray-50 text-gray-300"
-                                      : "border-gray-200 bg-white text-gray-600 hover:-translate-y-0.5 hover:border-green-400 hover:bg-green-50 hover:text-green-700 hover:shadow-sm"
+                                      : "border-green-200 bg-green-50 text-green-800 hover:-translate-y-0.5 hover:border-green-400 hover:bg-green-100 hover:text-green-900 hover:shadow-sm"
                                   }
                                 `}
                               >
@@ -1303,12 +1303,12 @@ const BookingSection = () => {
 
                       <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2 border-t border-gray-100 pt-4">
                         <Legend
-                          dot="bg-green-500"
+                          dot="bg-green-200"
                           label="Available"
                         />
 
                         <Legend
-                          dot="bg-red-400"
+                          dot="bg-gray-300"
                           label="Booked"
                         />
 

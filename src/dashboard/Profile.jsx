@@ -41,7 +41,7 @@ const INITIAL_FORM = {
 };
 
 const SWAL_CONFIG = {
-  confirmButtonColor: "#16a34a",
+  confirmButtonColor: "#1f7045",
   customClass: {
     popup: "rounded-2xl",
     confirmButton: "rounded-lg px-5 py-2.5",

@@ -356,7 +356,7 @@ function EmptyState({ hasActiveFilters, onReset }) {
         <button
           type="button"
           onClick={onReset}
-          className="mt-6 inline-flex items-center gap-2 rounded-xl bg-gray-950 px-5 py-3 text-sm font-semibold text-white transition hover:bg-emerald-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2"
+          className="mt-6 inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2"
         >
           <RotateCcw size={15} />
           Clear filters
@@ -785,7 +785,7 @@ const Turf = () => {
   // ---------------------------------------------------------------------------
 
   return (
-    <main className="min-h-screen bg-[#f8faf9]">
+    <main className="min-h-screen bg-gray-50">
       {/* Hero */}
       <section className="relative overflow-hidden border-b border-gray-200 bg-white">
         <div

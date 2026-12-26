@@ -333,7 +333,7 @@ const DashboardOverview = () => {
               <button
                 type="button"
                 onClick={() => window.location.reload()}
-                className="mt-5 inline-flex items-center gap-2 rounded-lg bg-gray-900 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-gray-800"
+                className="mt-5 inline-flex items-center gap-2 rounded-lg bg-green-600 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-green-700"
               >
                 <RefreshCw size={14} aria-hidden="true" />
                 Refresh page
@@ -494,18 +494,18 @@ const DashboardOverview = () => {
         {/* Right Sidebar */}
         <aside className="grid gap-5 sm:grid-cols-2 xl:grid-cols-1">
           {/* CTA Card */}
-          <section className="relative overflow-hidden rounded-2xl bg-gray-900 p-6 text-white">
+          <section className="relative overflow-hidden rounded-2xl border border-gray-200 bg-white p-6 text-gray-900 shadow-sm">
             <div
               aria-hidden="true"
-              className="absolute -right-12 -top-12 h-40 w-40 rounded-full bg-green-500/10 blur-2xl"
+              className="absolute -right-12 -top-12 h-40 w-40 rounded-full bg-green-100/70 blur-2xl"
             />
 
             <div className="relative">
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-green-500/15 text-green-400">
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-green-50 text-green-700">
                 <Trophy size={22} aria-hidden="true" />
               </div>
 
-              <p className="mt-5 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.15em] text-green-400">
+              <p className="mt-5 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.15em] text-green-700">
                 <Sparkles size={13} aria-hidden="true" />
                 Make your next move
               </p>
@@ -514,14 +514,14 @@ const DashboardOverview = () => {
                 Ready for your next game?
               </h2>
 
-              <p className="mt-2 text-sm leading-6 text-gray-400">
+              <p className="mt-2 text-sm leading-6 text-gray-600">
                 Discover quality sports venues and book your
                 preferred playing slot.
               </p>
 
               <Link
                 to="/turfs"
-                className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-green-600 px-4 py-3 text-sm font-semibold text-white transition-all hover:bg-green-500"
+                className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-green-600 px-4 py-3 text-sm font-semibold text-white transition-all hover:bg-green-700"
               >
                 Explore Turfs
                 <ArrowRight size={16} aria-hidden="true" />

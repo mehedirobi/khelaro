@@ -281,7 +281,7 @@ const WishlistCard = ({ turf, onRemove, isRemoving }) => {
             <Link
               to={`/turfs/${encodeURIComponent(turfId)}`}
               aria-label={`View ${turfName} details`}
-              className="inline-flex h-10 shrink-0 items-center gap-2 rounded-xl bg-gray-900 px-4 text-xs font-semibold text-white transition-all duration-200 hover:bg-green-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 focus-visible:ring-offset-2"
+              className="inline-flex h-10 shrink-0 items-center gap-2 rounded-xl bg-green-600 px-4 text-xs font-semibold text-white transition-all duration-200 hover:bg-green-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 focus-visible:ring-offset-2"
             >
               View Details
               <ArrowUpRight size={15} aria-hidden="true" />
@@ -445,8 +445,8 @@ const Wishlist = () => {
       showCancelButton: true,
       confirmButtonText: "Yes, remove",
       cancelButtonText: "Keep it",
-      confirmButtonColor: "#dc2626",
-      cancelButtonColor: "#6b7280",
+      confirmButtonColor: "#c23630",
+      cancelButtonColor: "#536176",
       reverseButtons: true,
       focusCancel: true,
     });
@@ -491,7 +491,7 @@ const Wishlist = () => {
         icon: "error",
         title: "Unable to remove turf",
         text: err.message || "Please try again.",
-        confirmButtonColor: "#16a34a",
+        confirmButtonColor: "#1f7045",
       });
     } finally {
       setRemovingId("");
@@ -601,7 +601,7 @@ const Wishlist = () => {
             <button
               type="button"
               onClick={() => setRetryKey((key) => key + 1)}
-              className="mt-6 inline-flex h-11 items-center gap-2 rounded-xl bg-gray-900 px-5 text-sm font-semibold text-white transition hover:bg-green-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 focus-visible:ring-offset-2"
+              className="mt-6 inline-flex h-11 items-center gap-2 rounded-xl bg-green-600 px-5 text-sm font-semibold text-white transition hover:bg-green-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 focus-visible:ring-offset-2"
             >
               <RefreshCw size={15} />
               Try again

@@ -690,7 +690,7 @@ const TurfError = ({ message }) => {
             onClick={() =>
               window.location.reload()
             }
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-gray-900 px-5 py-3 text-sm font-semibold text-white transition-all duration-200 hover:-translate-y-0.5 hover:bg-gray-800"
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-green-600 px-5 py-3 text-sm font-semibold text-white transition-all duration-200 hover:-translate-y-0.5 hover:bg-green-700"
           >
             <RefreshCw size={16} />
             Try again
