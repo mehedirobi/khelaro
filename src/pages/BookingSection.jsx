@@ -1,641 +1,279 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
-  CalendarDays,
-  Clock,
-  Check,
-  ArrowRight,
-  AlertCircle,
+  motion,
+  AnimatePresence,
+  useReducedMotion,
+} from "motion/react";
+import {
   ArrowLeft,
+  ArrowRight,
+  CalendarDays,
+  CalendarClock,
+  Check,
+  Clock3,
   MapPin,
   Star,
-  Loader2,
-  RefreshCw,
-  ChevronDown,
+  Layers3,
+  Ruler,
+  Wallet,
   ShieldCheck,
+  AlertCircle,
+  RefreshCw,
 } from "lucide-react";
 
 const API_URL = (
   import.meta.env.VITE_API_URL || "http://localhost:3000"
 ).replace(/\/$/, "");
 
+// Demo availability only. Switch off after backend integration.
+const DEMO_MODE = true;
+
+const TIME_ZONE = "Asia/Dhaka";
+const OPENING_HOUR = 8;
+const CLOSING_HOUR = 23;
+
 const FALLBACK_IMAGE =
   "https://placehold.co/1200x800?text=No+Turf+Image";
 
-const TIME_SLOTS = [
-  "08:00 AM",
-  "09:00 AM",
-  "10:00 AM",
-  "11:00 AM",
-  "12:00 PM",
-  "01:00 PM",
-  "02:00 PM",
-  "03:00 PM",
-  "04:00 PM",
-  "05:00 PM",
-  "06:00 PM",
-  "07:00 PM",
-  "08:00 PM",
-  "09:00 PM",
-  "10:00 PM",
-];
+const TIME_SLOTS = Array.from(
+  { length: CLOSING_HOUR - OPENING_HOUR },
+  (_, index) => {
+    const start = (OPENING_HOUR + index) * 60;
 
-const MONTHS = [
-  "January",
-  "February",
-  "March",
-  "April",
-  "May",
-  "June",
-  "July",
-  "August",
-  "September",
-  "October",
-  "November",
-  "December",
-];
+    return {
+      start,
+      end: start + 60,
+    };
+  }
+);
 
-const getTodayString = () => {
-  const now = new Date();
+const clockFormatter = new Intl.DateTimeFormat("en-GB", {
+  timeZone: TIME_ZONE,
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
 
-  return [
-    now.getFullYear(),
-    String(now.getMonth() + 1).padStart(2, "0"),
-    String(now.getDate()).padStart(2, "0"),
-  ].join("-");
+const getDhakaClock = () => {
+  const parts = Object.fromEntries(
+    clockFormatter
+      .formatToParts(new Date())
+      .filter(({ type }) => type !== "literal")
+      .map(({ type, value }) => [type, value])
+  );
+
+  return {
+    today: `${parts.year}-${parts.month}-${parts.day}`,
+    minutes: Number(parts.hour) * 60 + Number(parts.minute),
+  };
+};
+
+const addDays = (date, days) => {
+  const [year, month, day] = date.split("-").map(Number);
+
+  return new Date(Date.UTC(year, month - 1, day + days))
+    .toISOString()
+    .slice(0, 10);
 };
 
 const formatDate = (date) => {
   if (!date) return "";
 
-  const match = String(date).match(
-    /^(\d{4})-(\d{2})-(\d{2})$/
-  );
-
-  if (!match) return date;
-
-  const [, year, month, day] = match;
-
-  return `${day}-${month}-${year}`;
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone: "UTC",
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  }).format(new Date(`${date}T00:00:00Z`));
 };
 
-const getDaysInMonth = (year, month) => {
-  if (!year || !month) return 31;
+const formatTime = (minutes) => {
+  const hour = Math.floor(minutes / 60) % 24;
+  const minute = minutes % 60;
 
-  return new Date(
-    Number(year),
-    Number(month),
-    0
-  ).getDate();
+  return `${String(hour % 12 || 12).padStart(2, "0")}:${String(
+    minute
+  ).padStart(2, "0")} ${hour >= 12 ? "PM" : "AM"}`;
 };
 
-const buildDateString = (year, month, day) => {
-  if (!year || !month || !day) return "";
+const getTurfId = (turf) =>
+  String(turf?._id || turf?.id || "").trim();
 
-  return `${year}-${String(month).padStart(
-    2,
-    "0"
-  )}-${String(day).padStart(2, "0")}`;
-};
+const fetchJson = async (url, signal) => {
+  const response = await fetch(url, { signal });
+  const data = await response.json().catch(() => null);
 
-const convertToMinutes = (time) => {
-  if (!time) return -1;
-
-  const value = String(time).trim().toUpperCase();
-
-  const match = value.match(
-    /^(\d{1,2}):(\d{2})\s*(AM|PM)$/
-  );
-
-  if (!match) return -1;
-
-  let hours = Number(match[1]);
-  const minutes = Number(match[2]);
-  const period = match[3];
-
-  if (
-    hours < 1 ||
-    hours > 12 ||
-    minutes < 0 ||
-    minutes > 59
-  ) {
-    return -1;
+  if (!response.ok) {
+    throw new Error(data?.message || `Request failed (${response.status}).`);
   }
 
-  if (period === "PM" && hours !== 12) {
-    hours += 12;
-  }
+  if (!data) throw new Error("Invalid server response.");
 
-  if (period === "AM" && hours === 12) {
-    hours = 0;
-  }
-
-  return hours * 60 + minutes;
-};
-
-const convertToBackendTime = (time) => {
-  const minutes = convertToMinutes(time);
-
-  if (minutes < 0) return "";
-
-  const hours = Math.floor(minutes / 60);
-  const mins = minutes % 60;
-
-  return `${String(hours).padStart(
-    2,
-    "0"
-  )}:${String(mins).padStart(2, "0")}`;
-};
-
-const normalizeTime = (time) => {
-  if (!time) return "";
-
-  const value = String(time).trim().toUpperCase();
-
-  const match = value.match(
-    /^(\d{1,2}):(\d{2})\s*(AM|PM)$/
-  );
-
-  if (!match) return value;
-
-  const hours = Number(match[1]) % 12 || 12;
-
-  return `${String(hours).padStart(
-    2,
-    "0"
-  )}:${match[2]} ${match[3]}`;
-};
-
-const getNextTime = (time) => {
-  const totalMinutes = convertToMinutes(time);
-
-  if (totalMinutes < 0) return "";
-
-  const nextMinutes = totalMinutes + 60;
-  const hours24 = Math.floor(nextMinutes / 60) % 24;
-  const minutes = nextMinutes % 60;
-
-  const period = hours24 >= 12 ? "PM" : "AM";
-  const hours12 = hours24 % 12 || 12;
-
-  return `${String(hours12).padStart(
-    2,
-    "0"
-  )}:${String(minutes).padStart(
-    2,
-    "0"
-  )} ${period}`;
-};
-
-const getBookingList = (data) => {
-  if (Array.isArray(data)) return data;
-
-  if (Array.isArray(data?.bookings)) {
-    return data.bookings;
-  }
-
-  if (Array.isArray(data?.data)) {
-    return data.data;
-  }
-
-  return [];
-};
-
-const getTurfId = (turf) => {
-  return String(
-    turf?._id ||
-      turf?.id ||
-      ""
-  ).trim();
-};
-
-const getTurfIdentifier = (turf) => {
-  return String(
-    turf?._id ||
-      turf?.id ||
-      turf?.slug ||
-      ""
-  ).trim();
+  return data;
 };
 
 const BookingSection = () => {
-  const { turfId: routeTurfId, id: routeId } =
-    useParams();
-
-  const routeIdentifier = decodeURIComponent(
-    String(routeTurfId || routeId || "")
-  ).trim();
-
-  const today = useMemo(
-    () => getTodayString(),
-    []
-  );
-
-  const currentYear = Number(
-    today.split("-")[0]
-  );
-
-  const yearOptions = useMemo(
-    () =>
-      Array.from(
-        { length: 3 },
-        (_, index) => currentYear + index
-      ),
-    [currentYear]
-  );
+  const { turfId, id, slug } = useParams();
+  const identifier = String(turfId || id || slug || "").trim();
+  const reduceMotion = useReducedMotion();
 
   const [turf, setTurf] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [turfError, setTurfError] = useState("");
+  const [retry, setRetry] = useState(0);
 
-  const [selectedDay, setSelectedDay] = useState("");
-  const [selectedMonth, setSelectedMonth] =
-    useState("");
-  const [selectedYear, setSelectedYear] =
-    useState("");
+  const [clock, setClock] = useState(getDhakaClock);
+  const [selectedDate, setSelectedDate] = useState(
+    () => getDhakaClock().today
+  );
+  const [selectedSlot, setSelectedSlot] = useState(null);
 
-  const [selectedSlot, setSelectedSlot] =
-    useState("");
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setClock(getDhakaClock());
+    }, 15_000);
 
-  const [bookings, setBookings] = useState([]);
-
-  const [availabilityLoading, setAvailabilityLoading] =
-    useState(false);
-
-  const [availabilityError, setAvailabilityError] =
-    useState("");
-
-  const [retryKey, setRetryKey] = useState(0);
+    return () => window.clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
 
-    const fetchTurf = async () => {
-      if (!routeIdentifier) {
-        setError("Invalid turf ID.");
-        setLoading(false);
-        return;
-      }
+    const loadTurf = async () => {
+      setLoading(true);
+      setTurfError("");
+      setTurf(null);
+      setSelectedSlot(null);
 
       try {
-        setLoading(true);
-        setError("");
+        if (!identifier) throw new Error("Invalid turf identifier.");
 
-        const response = await fetch(
-          `${API_URL}/turfs`,
-          {
-            signal: controller.signal,
-          }
+        const data = await fetchJson(
+          `${API_URL}/turfs/${encodeURIComponent(identifier)}`,
+          controller.signal
         );
 
-        const data = await response
-          .json()
-          .catch(() => []);
+        const item = data.turf || data.data?.turf || data.data || data;
 
-        if (!response.ok) {
-          throw new Error(
-            data?.message ||
-              "Failed to load turfs."
-          );
+        if (!getTurfId(item)) {
+          throw new Error("Turf ID is missing.");
         }
 
-        const turfList = Array.isArray(data)
-          ? data
-          : Array.isArray(data?.turfs)
-          ? data.turfs
-          : Array.isArray(data?.data)
-          ? data.data
-          : [];
-
-        const normalizedIdentifier =
-          routeIdentifier.toLowerCase();
-
-        const foundTurf = turfList.find(
-          (item) => {
-            const mongoId = String(
-              item?._id || ""
-            )
-              .trim()
-              .toLowerCase();
-
-            const customId = String(
-              item?.id || ""
-            )
-              .trim()
-              .toLowerCase();
-
-            const slug = String(
-              item?.slug || ""
-            )
-              .trim()
-              .toLowerCase();
-
-            return (
-              mongoId === normalizedIdentifier ||
-              customId === normalizedIdentifier ||
-              slug === normalizedIdentifier
-            );
-          }
-        );
-
-        if (!foundTurf) {
-          throw new Error(
-            "The selected turf was not found."
-          );
-        }
-
-        if (!getTurfId(foundTurf)) {
-          throw new Error(
-            "This turf does not have a valid MongoDB ID."
-          );
-        }
-
-        setTurf(foundTurf);
-      } catch (err) {
-        if (err.name === "AbortError") return;
-
-        console.error(
-          "Failed to load turf:",
-          err
-        );
-
-        setTurf(null);
-        setError(
-          err?.message ||
-            "Failed to load turf."
-        );
-      } finally {
+        if (!controller.signal.aborted) setTurf(item);
+      } catch (error) {
         if (!controller.signal.aborted) {
-          setLoading(false);
+          setTurfError(error.message || "Failed to load turf.");
         }
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
       }
     };
 
-    fetchTurf();
-
+    loadTurf();
     return () => controller.abort();
-  }, [routeIdentifier]);
+  }, [identifier, retry]);
 
-  const selectedDate = useMemo(() => {
-    if (
-      !selectedYear ||
-      !selectedMonth ||
-      !selectedDay
-    ) {
-      return "";
-    }
+  const mongoTurfId = getTurfId(turf);
 
-    const maxDays = getDaysInMonth(
-      Number(selectedYear),
-      Number(selectedMonth)
-    );
+  const isPast = (slot) =>
+    selectedDate < clock.today ||
+    (selectedDate === clock.today && slot.start <= clock.minutes);
 
-    if (Number(selectedDay) > maxDays) {
-      return "";
-    }
+  // Demo mode: no availability request or openingTime dependency.
+  const slots = DEMO_MODE
+    ? TIME_SLOTS.map((slot) => ({
+        ...slot,
+        status: isPast(slot) ? "past" : "available",
+      }))
+    : [];
 
-    return buildDateString(
-      selectedYear,
-      selectedMonth,
-      selectedDay
-    );
-  }, [
-    selectedYear,
-    selectedMonth,
-    selectedDay,
-  ]);
-
-  const availableDays = useMemo(() => {
-    if (
-      !selectedYear ||
-      !selectedMonth
-    ) {
-      return 31;
-    }
-
-    return getDaysInMonth(
-      Number(selectedYear),
-      Number(selectedMonth)
-    );
-  }, [
-    selectedYear,
-    selectedMonth,
-  ]);
-
-  const dayOptions = useMemo(
-    () =>
-      Array.from(
-        { length: availableDays },
-        (_, index) => index + 1
-      ),
-    [availableDays]
+  const activeSlot = slots.find(
+    (slot) => slot.start === selectedSlot && slot.status === "available"
   );
 
-  useEffect(() => {
-    if (
-      !selectedYear ||
-      !selectedMonth ||
-      !selectedDay
-    ) {
-      return;
-    }
+  const availableCount = slots.filter(
+    (slot) => slot.status === "available"
+  ).length;
 
-    const maxDays = getDaysInMonth(
-      Number(selectedYear),
-      Number(selectedMonth)
-    );
+  const validDate = Boolean(selectedDate && selectedDate >= clock.today);
 
-    if (Number(selectedDay) > maxDays) {
-      setSelectedDay(
-        String(maxDays).padStart(2, "0")
-      );
-    }
-  }, [
-    selectedYear,
-    selectedMonth,
-    selectedDay,
-  ]);
+  const bookingReady = Boolean(
+    validDate && activeSlot && mongoTurfId
+  );
 
-  useEffect(() => {
-    setSelectedSlot("");
-  }, [selectedDate]);
+  const bookingUrl = bookingReady
+    ? `/booking/${encodeURIComponent(mongoTurfId)}?${new URLSearchParams({
+        date: selectedDate,
+        slot: formatTime(activeSlot.start),
+      })}`
+    : "";
 
-  useEffect(() => {
-    const controller = new AbortController();
-
-    const fetchAvailability = async () => {
-      if (!turf || !selectedDate) {
-        setBookings([]);
-        setAvailabilityError("");
-        setAvailabilityLoading(false);
-        return;
-      }
-
-      if (selectedDate < today) {
-        setBookings([]);
-        setAvailabilityError(
-          "Please select today or a future date."
-        );
-        setAvailabilityLoading(false);
-        return;
-      }
-
-      const mongoTurfId = getTurfId(turf);
-
-      if (!mongoTurfId) {
-        setBookings([]);
-        setAvailabilityError(
-          "MongoDB turf ID is missing."
-        );
-        setAvailabilityLoading(false);
-        return;
-      }
-
-      try {
-        setAvailabilityLoading(true);
-        setAvailabilityError("");
-
-        const params = new URLSearchParams({
-          turfId: mongoTurfId,
-          date: selectedDate,
-        });
-
-        const response = await fetch(
-          `${API_URL}/bookings/availability?${params}`,
-          {
-            signal: controller.signal,
-          }
-        );
-
-        const data = await response
-          .json()
-          .catch(() => ({}));
-
-        if (!response.ok) {
-          throw new Error(
-            data?.message ||
-              "Failed to load availability."
-          );
-        }
-
-        const bookingList =
-          getBookingList(data);
-
-        const activeBookings =
-          bookingList.filter((booking) => {
-            const status = String(
-              booking?.status || ""
-            ).toLowerCase();
-
-            return (
-              status === "pending" ||
-              status === "confirmed"
-            );
-          });
-
-        setBookings(activeBookings);
-      } catch (err) {
-        if (err.name === "AbortError") return;
-
-        console.error(
-          "Failed to load availability:",
-          err
-        );
-
-        setBookings([]);
-        setAvailabilityError(
-          err?.message ||
-            "Failed to load availability."
-        );
-      } finally {
-        if (!controller.signal.aborted) {
-          setAvailabilityLoading(false);
-        }
-      }
-    };
-
-    fetchAvailability();
-
-    return () => controller.abort();
-  }, [
-    turf,
-    selectedDate,
-    today,
-    retryKey,
-  ]);
-
-  const handleDayChange = (event) => {
-    setSelectedDay(event.target.value);
-    setAvailabilityError("");
+  const changeDate = (date) => {
+    setSelectedDate(date);
+    setSelectedSlot(null);
   };
 
-  const handleMonthChange = (event) => {
-    setSelectedMonth(event.target.value);
-    setAvailabilityError("");
-  };
+  const price =
+    turf?.price != null &&
+    turf.price !== "" &&
+    Number.isFinite(Number(turf.price)) &&
+    Number(turf.price) >= 0
+      ? Number(turf.price)
+      : null;
 
-  const handleYearChange = (event) => {
-    setSelectedYear(event.target.value);
-    setAvailabilityError("");
+  const priceLabel =
+    price === null ? "Not listed" : `৳${price.toLocaleString("en-BD")}`;
+
+  const enter = {
+    initial: reduceMotion ? false : { opacity: 0, y: 12 },
+    animate: { opacity: 1, y: 0 },
+    transition: { duration: 0.3, ease: "easeOut" },
   };
 
   if (loading) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-gray-50">
-        <div className="animate-[fadeIn_0.4s_ease-out] text-center">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-green-50">
-            <Loader2
-              size={28}
-              className="animate-spin text-green-600"
-            />
-          </div>
-
-          <p className="mt-4 text-sm font-medium text-gray-500">
-            Loading turf...
-          </p>
+      <main className="min-h-screen bg-slate-50 px-4 py-10">
+        <div
+          role="status"
+          aria-label="Loading booking page"
+          className="mx-auto grid max-w-7xl gap-6 lg:grid-cols-[minmax(0,1fr)_440px]"
+        >
+          <div className="h-96 animate-pulse rounded-3xl bg-slate-200" />
+          <div className="h-[540px] animate-pulse rounded-3xl bg-white" />
         </div>
       </main>
     );
   }
 
-  if (error || !turf) {
+  if (turfError || !turf) {
     return (
-      <main className="flex min-h-[70vh] items-center justify-center bg-gray-50 px-4">
-        <div className="animate-[fadeInUp_0.45s_ease-out] max-w-md text-center">
-          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-red-50">
-            <AlertCircle
-              size={28}
-              className="text-red-500"
-            />
-          </div>
-
-          <h1 className="mt-5 text-2xl font-bold text-gray-900">
-            Turf not found
+      <main className="flex min-h-[70vh] items-center justify-center bg-slate-50 px-4">
+        <div className="max-w-md rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-sm">
+          <AlertCircle className="mx-auto text-rose-500" size={32} />
+          <h1 className="mt-4 text-2xl font-bold text-slate-900">
+            Unable to load turf
           </h1>
-
-          <p className="mt-3 text-sm leading-6 text-gray-500">
-            {error ||
-              "The turf you are trying to book does not exist."}
+          <p className="mt-2 text-sm text-slate-500">
+            {turfError || "This turf could not be found."}
           </p>
-
-          <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:justify-center">
+          <div className="mt-6 flex flex-wrap justify-center gap-3">
             <button
               type="button"
-              onClick={() =>
-                window.location.reload()
-              }
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-green-600 px-5 py-3 text-sm font-semibold text-white transition hover:-translate-y-0.5 hover:bg-green-700"
+              onClick={() => setRetry((value) => value + 1)}
+              className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-semibold text-white"
             >
-              <RefreshCw size={16} />
-              Try again
+              <RefreshCw size={16} /> Try again
             </button>
-
             <Link
               to="/turfs"
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-green-600 px-5 py-3 text-sm font-semibold text-white transition hover:-translate-y-0.5 hover:bg-green-700"
+              className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-5 py-3 text-sm font-semibold text-slate-700"
             >
-              <ArrowLeft size={17} />
-              Back to Turfs
+              <ArrowLeft size={16} /> All turfs
             </Link>
           </div>
         </div>
@@ -643,888 +281,315 @@ const BookingSection = () => {
     );
   }
 
-  const turfName = String(
-    turf.name || "Unnamed Turf"
-  ).trim();
-
+  const turfName = turf.name || "Sports Turf";
   const turfImage =
-    typeof turf.image === "string" &&
-    turf.image.trim()
-      ? turf.image.trim()
+    typeof turf.image === "string" && turf.image.trim()
+      ? turf.image
       : FALLBACK_IMAGE;
 
-  const turfLocation = String(
-    turf.location ||
-      turf.area ||
-      "Dhaka, Bangladesh"
-  ).trim();
-
-  const turfSport = String(
-    turf.sport || "Sports Turf"
-  ).trim();
-
-  const turfSize = String(
-    turf.size || "Standard"
-  ).trim();
-
-  const turfSurface = String(
-    turf.surface || "Artificial"
-  ).trim();
-
-  const priceValue = Number(turf.price);
-
-  const turfPrice =
-    Number.isFinite(priceValue) &&
-    priceValue >= 0
-      ? priceValue
-      : 0;
-
-  const ratingValue = Number(turf.rating);
-
-  const hasRating =
-    turf.rating !== undefined &&
-    turf.rating !== null &&
+  const rating =
+    turf.rating != null &&
     turf.rating !== "" &&
-    Number.isFinite(ratingValue);
-
-  const turfRating = hasRating
-    ? ratingValue.toFixed(1)
-    : "New";
-
-  const openingTime = normalizeTime(
-    turf.openingTime || "08:00 AM"
-  );
-
-  const closingTime = normalizeTime(
-    turf.closingTime || "11:00 PM"
-  );
-
-  const openingMinutes =
-    convertToMinutes(openingTime);
-
-  const closingMinutes =
-    convertToMinutes(closingTime);
-
-  const isToday = selectedDate === today;
-
-  const isWithinOperatingHours = (
-    slot
-  ) => {
-    const slotStart =
-      convertToMinutes(slot);
-
-    if (slotStart < 0) return false;
-
-    const slotEnd = slotStart + 60;
-
-    if (
-      openingMinutes < 0 ||
-      closingMinutes < 0
-    ) {
-      return true;
-    }
-
-    if (
-      closingMinutes > openingMinutes
-    ) {
-      return (
-        slotStart >= openingMinutes &&
-        slotEnd <= closingMinutes
-      );
-    }
-
-    return (
-      slotStart >= openingMinutes ||
-      slotEnd <= closingMinutes
-    );
-  };
-
-  const isPastSlot = (slot) => {
-    if (!isToday) return false;
-
-    const slotStart =
-      convertToMinutes(slot);
-
-    if (slotStart < 0) return true;
-
-    const now = new Date();
-
-    const currentMinutes =
-      now.getHours() * 60 +
-      now.getMinutes();
-
-    return slotStart <= currentMinutes;
-  };
-
-  const isSlotBooked = (slot) => {
-    const slotStart =
-      convertToMinutes(slot);
-
-    if (slotStart < 0) return false;
-
-    const slotEnd = slotStart + 60;
-
-    return bookings.some((booking) => {
-      const bookingStart =
-        convertToMinutes(
-          normalizeTime(
-            booking?.startTime ||
-              booking?.start ||
-              ""
-          )
-        );
-
-      const bookingEnd =
-        convertToMinutes(
-          normalizeTime(
-            booking?.endTime ||
-              booking?.end ||
-              ""
-          )
-        );
-
-      if (
-        bookingStart < 0 ||
-        bookingEnd < 0
-      ) {
-        return false;
-      }
-
-      return (
-        slotStart < bookingEnd &&
-        slotEnd > bookingStart
-      );
-    });
-  };
-
-  const getSlotStatus = (slot) => {
-    if (
-      !isWithinOperatingHours(slot)
-    ) {
-      return "closed";
-    }
-
-    if (isSlotBooked(slot)) {
-      return "booked";
-    }
-
-    if (isPastSlot(slot)) {
-      return "past";
-    }
-
-    return "available";
-  };
-
-  const selectedEndTime = selectedSlot
-    ? getNextTime(selectedSlot)
-    : "";
-
-  const backendStartTime = selectedSlot
-    ? convertToBackendTime(selectedSlot)
-    : "";
-
-  const backendEndTime = selectedEndTime
-    ? convertToBackendTime(selectedEndTime)
-    : "";
-
-  const bookingReady = Boolean(
-    selectedDate &&
-      selectedSlot &&
-      backendStartTime &&
-      backendEndTime
-  );
-
-  const mongoTurfId = getTurfId(turf);
-
-  const bookingUrl = bookingReady
-    ? `/booking/${encodeURIComponent(
-        mongoTurfId
-      )}?date=${encodeURIComponent(
-        selectedDate
-      )}&slot=${encodeURIComponent(
-        selectedSlot
-      )}`
-    : "#";
-
-  const dateSelectionComplete = Boolean(
-    selectedDay &&
-      selectedMonth &&
-      selectedYear
-  );
-
-  const availableSlotCount = selectedDate
-    ? TIME_SLOTS.filter(
-        (slot) =>
-          getSlotStatus(slot) ===
-          "available"
-      ).length
-    : 0;
+    Number.isFinite(Number(turf.rating))
+      ? Number(turf.rating).toFixed(1)
+      : null;
 
   return (
-    <main className="min-h-screen bg-gray-50">
-      <style>{`
-        @keyframes fadeIn {
-          from {
-            opacity: 0;
-          }
-          to {
-            opacity: 1;
-          }
-        }
+    <main className="min-h-screen bg-slate-50 text-slate-900">
+      <div className="mx-auto max-w-7xl px-4 pb-12 pt-6 sm:px-6 lg:px-8">
+        <Link
+          to={`/turfs/${encodeURIComponent(turf.slug || mongoTurfId)}`}
+          className="group inline-flex items-center gap-2 rounded-lg py-2 text-sm font-medium text-slate-500 transition-colors hover:text-emerald-700"
+        >
+          <ArrowLeft
+            size={17}
+            className="transition-transform motion-safe:group-hover:-translate-x-1"
+          />
+          Back to turf details
+        </Link>
 
-        @keyframes fadeInUp {
-          from {
-            opacity: 0;
-            transform: translateY(18px);
-          }
-          to {
-            opacity: 1;
-            transform: translateY(0);
-          }
-        }
-
-        @keyframes scaleIn {
-          from {
-            opacity: 0;
-            transform: scale(0.96);
-          }
-          to {
-            opacity: 1;
-            transform: scale(1);
-          }
-        }
-
-        @keyframes slideIn {
-          from {
-            opacity: 0;
-            transform: translateX(10px);
-          }
-          to {
-            opacity: 1;
-            transform: translateX(0);
-          }
-        }
-
-        @media (prefers-reduced-motion: reduce) {
-          *,
-          *::before,
-          *::after {
-            animation-duration: 0.01ms !important;
-            animation-iteration-count: 1 !important;
-            transition-duration: 0.01ms !important;
-            scroll-behavior: auto !important;
-          }
-        }
-      `}</style>
-
-      {/* Header */}
-      <section className="border-b border-gray-200 bg-white">
-        <div className="mx-auto max-w-7xl px-4 py-5 sm:px-6 lg:px-8">
-          <Link
-            to={`/turfs/${encodeURIComponent(
-              getTurfIdentifier(turf)
-            )}`}
-            className="group inline-flex items-center gap-2 text-sm font-medium text-gray-500 transition hover:text-green-600"
+        <div className="mt-5 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_440px] xl:gap-8">
+          {/* Turf overview */}
+          <motion.section
+            {...enter}
+            className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm"
           >
-            <ArrowLeft
-              size={16}
-              className="transition-transform group-hover:-translate-x-1"
-            />
-            Back to turf details
-          </Link>
-        </div>
-      </section>
+            <div className="group relative h-64 overflow-hidden sm:h-80 xl:h-[390px]">
+              <img
+                src={turfImage}
+                alt={turfName}
+                className="h-full w-full object-cover transition-transform duration-700 motion-safe:group-hover:scale-[1.03]"
+                onError={(event) => {
+                  if (event.currentTarget.src !== FALLBACK_IMAGE) {
+                    event.currentTarget.src = FALLBACK_IMAGE;
+                  }
+                }}
+              />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/15 to-transparent" />
 
-      <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
-        <div className="grid gap-8 lg:grid-cols-[1fr_430px]">
-          {/* Turf information */}
-          <div className="animate-[fadeInUp_0.55s_ease-out]">
-            <div className="overflow-hidden rounded-3xl border border-gray-200 bg-white shadow-sm">
-              <div className="group relative h-64 overflow-hidden sm:h-80 lg:h-[390px]">
-                <img
-                  src={turfImage}
-                  alt={turfName}
-                  className="h-full w-full object-cover transition duration-700 group-hover:scale-[1.03]"
-                  onError={(event) => {
-                    if (
-                      event.currentTarget.src !==
-                      FALLBACK_IMAGE
-                    ) {
-                      event.currentTarget.src =
-                        FALLBACK_IMAGE;
-                    }
-                  }}
-                />
+              <span className="absolute left-5 top-5 rounded-full border border-white/25 bg-black/30 px-3.5 py-1.5 text-xs font-semibold text-white backdrop-blur-md">
+                {turf.sport || "Sports Turf"}
+              </span>
 
-                <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-black/10" />
-
-                <div className="absolute left-5 top-5">
-                  <span className="rounded-full border border-white/20 bg-black/40 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-md">
-                    {turfSport}
-                  </span>
+              {rating !== null && (
+                <div className="absolute right-5 top-5 inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-sm font-bold">
+                  <Star size={15} className="fill-amber-400 text-amber-400" />
+                  {rating}
                 </div>
+              )}
 
-                <div className="absolute bottom-5 left-5 right-5 flex items-end justify-between gap-4 text-white">
-                  <div>
-                    <h1 className="text-2xl font-bold sm:text-3xl">
-                      Book {turfName}
-                    </h1>
-
-                    <div className="mt-2 flex items-center gap-2 text-sm text-white/80">
-                      <MapPin size={16} />
-                      {turfLocation}
-                    </div>
-                  </div>
-
-                  <div className="flex shrink-0 items-center gap-1.5 rounded-xl bg-white/95 px-3 py-2 text-gray-900 shadow-lg backdrop-blur">
-                    <Star
-                      size={15}
-                      className={
-                        hasRating
-                          ? "fill-yellow-400 text-yellow-400"
-                          : "text-gray-300"
-                      }
-                    />
-
-                    <span className="text-sm font-bold">
-                      {turfRating}
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="p-6 sm:p-8">
-                <div>
-                  <h2 className="text-lg font-semibold text-gray-900">
-                    Booking information
-                  </h2>
-
-                  <p className="mt-2 max-w-2xl text-sm leading-6 text-gray-500">
-                    Select your preferred date
-                    and an available time slot to
-                    reserve this turf.
-                  </p>
-                </div>
-
-                <div className="mt-7 grid gap-3 sm:grid-cols-3">
-                  <InfoCard
-                    label="Turf size"
-                    value={turfSize}
-                  />
-
-                  <InfoCard
-                    label="Surface"
-                    value={turfSurface}
-                  />
-
-                  <InfoCard
-                    label="Price"
-                    value={`৳${turfPrice.toLocaleString(
-                      "en-BD"
-                    )} / hour`}
-                  />
-                </div>
-
-                <div className="mt-6 rounded-2xl border border-green-100 bg-green-50/70 p-4">
-                  <div className="flex items-start gap-3">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-green-600 shadow-sm">
-                      <ShieldCheck size={18} />
-                    </div>
-
-                    <div>
-                      <p className="text-sm font-semibold text-gray-900">
-                        Easy booking
-                      </p>
-
-                      <p className="mt-1 text-xs leading-5 text-gray-500">
-                        Choose a date and available
-                        hour. Booked slots are
-                        automatically disabled.
-                      </p>
-                    </div>
-                  </div>
+              <div className="absolute inset-x-0 bottom-0 p-5 text-white sm:p-7">
+                <h1 className="text-2xl font-bold tracking-tight sm:text-4xl">
+                  {turfName}
+                </h1>
+                <div className="mt-2 flex items-start gap-2 text-sm text-white/85">
+                  <MapPin size={17} className="mt-0.5 shrink-0" />
+                  <span>{turf.location || turf.area || "Location not listed"}</span>
                 </div>
               </div>
             </div>
-          </div>
+
+            <div className="p-5 sm:p-7">
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-emerald-700">
+                Turf overview
+              </p>
+              <h2 className="mt-2 text-xl font-bold tracking-tight sm:text-2xl">
+                Booking information
+              </h2>
+              <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
+                Choose your preferred date and time to continue with a
+                one-hour turf booking.
+              </p>
+
+              <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                <InfoCard icon={Ruler} label="Turf size" value={turf.size || "Not listed"} />
+                <InfoCard icon={Layers3} label="Surface" value={turf.surface || "Not listed"} />
+                <InfoCard icon={Wallet} label="Per hour" value={priceLabel} />
+              </div>
+
+              <div className="mt-6 flex items-start gap-3 rounded-2xl border border-emerald-100 bg-emerald-50/60 p-4">
+                <ShieldCheck size={21} className="mt-0.5 shrink-0 text-emerald-700" />
+                <div>
+                  <h3 className="text-sm font-semibold">Booking information</h3>
+                  <p className="mt-1 text-sm leading-5 text-slate-600">
+                    Select a date and a time slot to review your booking.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </motion.section>
 
           {/* Booking panel */}
-          <aside className="animate-[fadeInUp_0.7s_ease-out] lg:sticky lg:top-24 lg:h-fit">
-            <div className="overflow-hidden rounded-3xl border border-gray-200 bg-white shadow-sm">
-              {/* Panel header */}
-              <div className="border-b border-gray-100 bg-gradient-to-br from-green-50 to-white p-5 sm:p-6">
-                <div className="flex items-center justify-between gap-4">
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-green-600 text-white shadow-sm shadow-green-600/20">
-                      <CalendarDays size={21} />
-                    </div>
-
-                    <div>
-                      <h2 className="font-semibold text-gray-900">
-                        Select date & time
-                      </h2>
-
-                      <p className="mt-0.5 text-xs text-gray-500">
-                        Choose your preferred slot
-                      </p>
-                    </div>
+          <motion.aside {...enter} className="min-w-0 lg:sticky lg:top-24">
+            <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-[0_12px_40px_-20px_rgba(15,23,42,0.25)]">
+              <div className="border-b border-emerald-100 bg-gradient-to-br from-emerald-50 via-white to-white px-5 py-6 sm:px-6">
+                <div className="flex items-center gap-3.5">
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-md shadow-emerald-600/20">
+                    <CalendarDays size={23} strokeWidth={1.8} />
                   </div>
-
-                  {selectedDate && (
-                    <div className="animate-[scaleIn_0.25s_ease-out] rounded-full bg-green-100 px-2.5 py-1 text-[11px] font-semibold text-green-700">
-                      {availableSlotCount} available
-                    </div>
-                  )}
+                  <div>
+                    <h2 className="text-xl font-bold tracking-tight text-slate-950">
+                      Reserve a slot
+                    </h2>
+                    <p className="mt-0.5 text-sm text-slate-500">
+                      Select your date and time
+                    </p>
+                  </div>
                 </div>
               </div>
 
-              <div className="p-5 sm:p-6">
-                {/* Date */}
+              <div className="space-y-6 p-5 sm:p-6">
+                {/* Date selection */}
                 <div>
-                  <label className="mb-2.5 block text-sm font-semibold text-gray-900">
-                    Select date
+                  <label htmlFor="booking-date" className="mb-2.5 block text-sm font-semibold">
+                    Booking date
                   </label>
-
-                  <div className="grid grid-cols-3 gap-2">
-                    <DateSelect
-                      value={selectedDay}
-                      onChange={handleDayChange}
-                      placeholder="Day"
-                      options={dayOptions.map(
-                        (day) =>
-                          String(day).padStart(
-                            2,
-                            "0"
-                          )
-                      )}
-                    />
-
-                    <DateSelect
-                      value={selectedMonth}
-                      onChange={handleMonthChange}
-                      placeholder="Month"
-                      options={MONTHS.map(
-                        (month, index) => ({
-                          value: String(
-                            index + 1
-                          ).padStart(2, "0"),
-                          label: month,
-                        })
-                      )}
-                    />
-
-                    <DateSelect
-                      value={selectedYear}
-                      onChange={handleYearChange}
-                      placeholder="Year"
-                      options={yearOptions.map(
-                        (year) =>
-                          String(year)
-                      )}
-                    />
-                  </div>
-
-                  {!dateSelectionComplete ? (
-                    <div className="mt-3 flex items-center gap-2 rounded-xl bg-gray-50 px-3 py-2.5 text-xs text-gray-500">
-                      <CalendarDays
-                        size={15}
-                        className="shrink-0 text-gray-400"
-                      />
-                      Select day, month and year.
-                    </div>
-                  ) : selectedDate ? (
-                    <div className="animate-[slideIn_0.25s_ease-out] mt-3 flex items-center gap-2 rounded-xl border border-green-100 bg-green-50 px-3 py-2.5 text-sm font-medium text-green-700">
-                      <Check size={16} />
-                      {formatDate(selectedDate)}
-                    </div>
-                  ) : (
-                    <div className="mt-3 flex items-center gap-2 rounded-xl bg-red-50 px-3 py-2.5 text-xs text-red-600">
-                      <AlertCircle size={15} />
-                      Please select a valid date.
-                    </div>
-                  )}
-
-                  {availabilityError &&
-                    !availabilityLoading && (
-                      <p className="mt-2 text-xs text-red-500">
-                        {availabilityError}
-                      </p>
-                    )}
-                </div>
-
-                {/* Time slots */}
-                <div className="mt-7">
-                  <div className="flex items-center justify-between">
-                    <label className="text-sm font-semibold text-gray-900">
-                      Available time
-                    </label>
-
-                    {selectedDate &&
-                      !availabilityLoading &&
-                      !availabilityError && (
-                        <span className="text-[11px] font-medium text-gray-400">
-                          1 hour per slot
-                        </span>
-                      )}
-                  </div>
-
-                  {!selectedDate ? (
-                    <EmptyState
-                      icon={
-                        <CalendarDays
-                          size={18}
-                        />
-                      }
-                      text="Select a date to check available slots."
-                    />
-                  ) : availabilityLoading ? (
-                    <div className="mt-3 flex flex-col items-center justify-center rounded-2xl border border-gray-100 bg-gray-50 px-4 py-8 text-center">
-                      <div className="flex h-11 w-11 items-center justify-center rounded-full bg-green-50">
-                        <Loader2
-                          size={20}
-                          className="animate-spin text-green-600"
-                        />
-                      </div>
-
-                      <p className="mt-3 text-sm font-medium text-gray-700">
-                        Checking availability
-                      </p>
-
-                      <p className="mt-1 text-xs text-gray-400">
-                        Please wait...
-                      </p>
-                    </div>
-                  ) : availabilityError ? (
-                    <div className="mt-3 rounded-2xl border border-red-100 bg-red-50 p-4">
-                      <div className="flex items-start gap-2 text-sm text-red-600">
-                        <AlertCircle
-                          size={17}
-                          className="mt-0.5 shrink-0"
-                        />
-
-                        <span>
-                          {availabilityError}
-                        </span>
-                      </div>
-
+                  <input
+                    id="booking-date"
+                    type="date"
+                    min={clock.today}
+                    value={selectedDate}
+                    onChange={(event) => changeDate(event.target.value)}
+                    className="h-12 w-full rounded-xl border border-slate-200 bg-slate-50 px-4 text-base font-medium text-slate-800 outline-none transition-colors focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10"
+                  />
+                  <div className="mt-3 flex gap-2">
+                    {[
+                      { label: "Today", value: clock.today },
+                      { label: "Tomorrow", value: addDays(clock.today, 1) },
+                    ].map(({ label, value }) => (
                       <button
+                        key={label}
                         type="button"
-                        onClick={() =>
-                          setRetryKey(
-                            (current) =>
-                              current + 1
-                          )
-                        }
-                        className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-red-600 transition hover:text-red-700"
+                        aria-pressed={selectedDate === value}
+                        onClick={() => {
+                          if (selectedDate !== value) changeDate(value);
+                        }}
+                        className={`rounded-full border px-4 py-2 text-xs font-semibold transition-colors ${
+                          selectedDate === value
+                            ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                            : "border-slate-200 bg-white text-slate-600 hover:border-emerald-300"
+                        }`}
                       >
-                        <RefreshCw size={13} />
-                        Try again
+                        {label}
                       </button>
-                    </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Time selection */}
+                <div className="border-t border-slate-100 pt-5">
+                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="text-base font-bold tracking-tight">
+                      Select time slot
+                    </h3>
+                    {validDate && (
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">
+                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                        {availableCount} available
+                      </span>
+                    )}
+                  </div>
+                  <p className="mb-4 flex items-center gap-1.5 text-xs text-slate-500">
+                    <Clock3 size={14} /> 60 minutes per slot · Dhaka time
+                  </p>
+
+                  {!validDate ? (
+                    <StateMessage text="Select today or a future date." />
+                  ) : !DEMO_MODE ? (
+                    <StateMessage text="Real availability API integration is required." />
                   ) : (
-                    <div className="mt-3">
-                      <div className="grid grid-cols-2 gap-2">
-                        {TIME_SLOTS.map(
-                          (slot) => {
-                            const status =
-                              getSlotStatus(
-                                slot
-                              );
+                    <>
+                      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                        {slots.map((slot) => {
+                          const selected = activeSlot?.start === slot.start;
+                          const disabled = slot.status !== "available";
 
-                            const isSelected =
-                              selectedSlot ===
-                              slot;
-
-                            const disabled =
-                              status !==
-                              "available";
-
-                            return (
-                              <button
-                                key={slot}
-                                type="button"
-                                disabled={
-                                  disabled
-                                }
-                                onClick={() =>
-                                  setSelectedSlot(
-                                    slot
-                                  )
-                                }
-                                className={`
-                                  group relative flex min-h-11 items-center justify-center gap-1.5 rounded-xl border px-2 py-2.5 text-xs font-semibold
-                                  transition-all duration-200
-                                  ${
-                                    isSelected
-                                      ? "scale-[1.02] border-green-600 bg-green-600 text-white shadow-md shadow-green-600/20"
-                                      : status ===
-                                        "booked"
-                                      ? "cursor-not-allowed border-gray-200 bg-gray-100 text-gray-600"
-                                      : status ===
-                                        "past"
-                                      ? "cursor-not-allowed border-gray-100 bg-gray-50 text-gray-300"
-                                      : status ===
-                                        "closed"
-                                      ? "cursor-not-allowed border-gray-100 bg-gray-50 text-gray-300"
-                                      : "border-green-200 bg-green-50 text-green-800 hover:-translate-y-0.5 hover:border-green-400 hover:bg-green-100 hover:text-green-900 hover:shadow-sm"
-                                  }
-                                `}
-                              >
-                                {isSelected ? (
-                                  <Check size={14} />
-                                ) : status ===
-                                  "booked" ? (
-                                  <span className="text-[10px]">
-                                    Booked
-                                  </span>
-                                ) : status ===
-                                  "closed" ? (
-                                  <span className="text-[10px]">
-                                    Closed
-                                  </span>
-                                ) : status ===
-                                  "past" ? (
-                                  <span className="text-[10px]">
-                                    Past
-                                  </span>
-                                ) : (
-                                  <>
-                                    <Clock
-                                      size={13}
-                                    />
-                                    {slot}
-                                  </>
-                                )}
-                              </button>
-                            );
-                          }
-                        )}
+                          return (
+                            <button
+                              key={slot.start}
+                              type="button"
+                              disabled={disabled}
+                              aria-pressed={selected}
+                              aria-label={`${formatTime(slot.start)}${disabled ? ", past" : ""}`}
+                              onClick={() => setSelectedSlot(slot.start)}
+                              className={`relative isolate flex min-h-12 items-center justify-center gap-1.5 rounded-xl border px-2 py-2 text-xs font-semibold tabular-nums transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 sm:text-sm ${
+                                selected
+                                  ? "border-emerald-600 bg-emerald-600 text-white"
+                                  : disabled
+                                    ? "cursor-not-allowed border-slate-100 bg-slate-50 text-slate-400"
+                                    : "border-slate-200 bg-white text-slate-700 hover:border-emerald-400 hover:bg-emerald-50 hover:text-emerald-800"
+                              }`}
+                            >
+                              {selected && <Check size={14} />}
+                              {formatTime(slot.start)}
+                            </button>
+                          );
+                        })}
                       </div>
 
-                      <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2 border-t border-gray-100 pt-4">
-                        <Legend
-                          dot="bg-green-200"
-                          label="Available"
-                        />
+                      {availableCount === 0 && (
+                        <p className="mt-3 text-sm text-slate-500">
+                          No remaining slots today. Select tomorrow or another date.
+                        </p>
+                      )}
 
-                        <Legend
-                          dot="bg-gray-300"
-                          label="Booked"
-                        />
-
-                        {isToday && (
-                          <Legend
-                            dot="bg-gray-300"
-                            label="Past"
-                          />
-                        )}
-
-                        <Legend
-                          dot="bg-gray-200"
-                          label="Closed"
-                        />
+                      <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-xs text-slate-500">
+                        <Legend dot="bg-white ring-1 ring-slate-300" label="Available" />
+                        <Legend dot="bg-emerald-600" label="Selected" />
+                        <Legend dot="bg-slate-200" label="Past" />
                       </div>
-                    </div>
+                    </>
                   )}
                 </div>
 
-                {/* Summary */}
-                {bookingReady && (
-                  <div className="animate-[fadeInUp_0.3s_ease-out] mt-6 overflow-hidden rounded-2xl border border-green-100 bg-green-50/70">
-                    <div className="flex items-center justify-between border-b border-green-100 px-4 py-3">
-                      <h3 className="text-sm font-semibold text-gray-900">
-                        Booking summary
-                      </h3>
-
-                      <span className="rounded-full bg-green-100 px-2 py-1 text-[10px] font-semibold text-green-700">
-                        Selected
-                      </span>
-                    </div>
-
-                    <div className="space-y-3 p-4">
-                      <SummaryRow
-                        label="Date"
-                        value={formatDate(
-                          selectedDate
-                        )}
-                      />
-
-                      <SummaryRow
-                        label="Time"
-                        value={`${selectedSlot} - ${selectedEndTime}`}
-                        icon={<Clock size={14} />}
-                      />
-
-                      <div className="border-t border-green-100 pt-3">
-                        <div className="flex items-end justify-between gap-4">
-                          <div>
-                            <p className="text-xs text-gray-500">
-                              Total price
-                            </p>
-
-                            <p className="mt-1 text-2xl font-bold text-gray-900">
-                              ৳
-                              {turfPrice.toLocaleString(
-                                "en-BD"
-                              )}
-                            </p>
-                          </div>
-
-                          <span className="text-xs text-gray-500">
-                            1 hour
-                          </span>
-                        </div>
+                {/* Booking summary */}
+                <AnimatePresence initial={false}>
+                  {bookingReady && (
+                    <motion.div
+                      key="summary"
+                      initial={reduceMotion ? false : { opacity: 0, y: 8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0 }}
+                      transition={{ duration: 0.2 }}
+                      className="rounded-2xl border border-emerald-100 bg-emerald-50/60 p-4"
+                    >
+                      <h3 className="mb-3 text-sm font-bold">Booking summary</h3>
+                      <div className="space-y-2.5">
+                        <SummaryRow icon={CalendarDays} label="Date" value={formatDate(selectedDate)} />
+                        <SummaryRow
+                          icon={Clock3}
+                          label="Time"
+                          value={`${formatTime(activeSlot.start)} – ${formatTime(activeSlot.end)}`}
+                        />
+                        <SummaryRow icon={CalendarClock} label="Duration" value="1 hour" />
                       </div>
-                    </div>
-                  </div>
-                )}
+                      <div className="mt-4 flex items-end justify-between gap-3 border-t border-emerald-100 pt-4">
+                        <span className="text-sm font-medium text-slate-600">Total price</span>
+                        <span className="text-2xl font-bold tracking-tight text-emerald-800">
+                          {priceLabel}
+                        </span>
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
 
-                {/* CTA */}
                 {bookingReady ? (
                   <Link
                     to={bookingUrl}
-                    className="group mt-5 inline-flex h-13 w-full items-center justify-center gap-2 rounded-xl bg-green-600 px-5 py-3.5 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-green-700 hover:shadow-lg hover:shadow-green-600/20 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2"
+                    className="group inline-flex min-h-13 w-full items-center justify-center gap-2 rounded-2xl bg-emerald-600 px-5 py-3.5 text-sm font-semibold text-white shadow-md shadow-emerald-600/20 transition-colors hover:bg-emerald-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-500/30"
                   >
                     Continue to booking
-                    <ArrowRight
-                      size={17}
-                      className="transition-transform group-hover:translate-x-1"
-                    />
+                    <ArrowRight size={18} className="transition-transform motion-safe:group-hover:translate-x-1" />
                   </Link>
                 ) : (
                   <button
                     type="button"
                     disabled
-                    className="mt-5 inline-flex h-13 w-full cursor-not-allowed items-center justify-center gap-2 rounded-xl bg-gray-100 px-5 py-3.5 text-sm font-semibold text-gray-400"
+                    className="inline-flex min-h-13 w-full cursor-not-allowed items-center justify-center gap-2 rounded-2xl bg-slate-100 px-5 py-3.5 text-sm font-semibold text-slate-400"
                   >
-                    Select date and time
-                    <ArrowRight size={17} />
+                    Select an available slot <ArrowRight size={17} />
                   </button>
                 )}
 
-                <p className="mt-4 text-center text-[11px] leading-5 text-gray-400">
-                  Booked slots are automatically
-                  disabled for your selected date.
+                <p className="text-center text-xs leading-5 text-slate-500">
+                  Demo slots · Real availability will be checked after backend integration.
                 </p>
               </div>
             </div>
-          </aside>
+          </motion.aside>
         </div>
-      </section>
+      </div>
     </main>
   );
 };
 
-const DateSelect = ({
-  value,
-  onChange,
-  placeholder,
-  options,
-}) => {
-  const normalizedOptions = options.map(
-    (option) => {
-      if (typeof option === "string") {
-        return {
-          value: option,
-          label: option,
-        };
-      }
-
-      return option;
-    }
-  );
-
-  return (
-    <div className="relative">
-      <select
-        value={value}
-        onChange={onChange}
-        className={`h-12 w-full appearance-none rounded-xl border bg-white px-3 pr-8 text-sm outline-none transition-all duration-200 focus:border-green-500 focus:ring-4 focus:ring-green-500/10 ${
-          value
-            ? "border-gray-200 text-gray-700"
-            : "border-gray-200 text-gray-400"
-        }`}
-      >
-        <option value="">
-          {placeholder}
-        </option>
-
-        {normalizedOptions.map(
-          (option) => (
-            <option
-              key={option.value}
-              value={option.value}
-            >
-              {option.label}
-            </option>
-          )
-        )}
-      </select>
-
-      <ChevronDown
-        size={15}
-        className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400"
-      />
-    </div>
-  );
-};
-
-const InfoCard = ({
-  label,
-  value,
-}) => (
-  <div className="group rounded-2xl border border-gray-100 bg-gray-50 p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-green-100 hover:bg-green-50">
-    <p className="text-xs text-gray-400">
-      {label}
-    </p>
-
-    <p className="mt-1.5 text-sm font-semibold text-gray-900">
-      {value}
-    </p>
+const InfoCard = ({ icon: Icon, label, value }) => (
+  <div className="rounded-2xl border border-slate-100 bg-slate-50/80 p-4">
+    <Icon size={19} className="text-emerald-700" />
+    <p className="mt-3 text-xs font-medium text-slate-500">{label}</p>
+    <p className="mt-1 break-words text-sm font-bold text-slate-900">{value}</p>
   </div>
 );
 
-const EmptyState = ({
-  icon,
-  text,
-}) => (
-  <div className="mt-3 flex items-start gap-3 rounded-2xl border border-gray-100 bg-gray-50 px-4 py-4 text-sm text-gray-500">
-    <div className="mt-0.5 text-gray-400">
-      {icon}
-    </div>
-
-    <span className="leading-5">
-      {text}
-    </span>
+const StateMessage = ({ text }) => (
+  <div className="rounded-xl border border-slate-100 bg-slate-50 p-4 text-sm text-slate-500">
+    {text}
   </div>
 );
 
-const Legend = ({
-  dot,
-  label,
-}) => (
-  <span className="flex items-center gap-1.5 text-[11px] text-gray-400">
-    <span
-      className={`h-2 w-2 rounded-full ${dot}`}
-    />
+const Legend = ({ dot, label }) => (
+  <span className="inline-flex items-center gap-1.5">
+    <span className={`h-2.5 w-2.5 rounded-full ${dot}`} />
     {label}
   </span>
 );
 
-const SummaryRow = ({
-  label,
-  value,
-  icon,
-}) => (
-  <div className="flex items-center justify-between gap-4 text-sm">
-    <span className="flex items-center gap-1.5 text-gray-500">
-      {icon}
-      {label}
+const SummaryRow = ({ icon: Icon, label, value }) => (
+  <div className="flex items-start justify-between gap-3 text-sm">
+    <span className="inline-flex shrink-0 items-center gap-2 text-slate-500">
+      <Icon size={15} /> {label}
     </span>
-
-    <span className="text-right font-medium text-gray-900">
-      {value}
-    </span>
+    <span className="text-right font-semibold text-slate-800">{value}</span>
   </div>
 );
 

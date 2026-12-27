@@ -1,712 +1,475 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import { motion, useReducedMotion } from "motion/react";
 import {
   ArrowLeft,
   ArrowRight,
   CalendarDays,
-  CheckCircle2,
+  Check,
   Clock3,
-  Loader2,
+  ImageOff,
   MapPin,
   RefreshCw,
-  ShieldCheck,
   Star,
+  Trophy,
   Users,
+  Layers,
   AlertCircle,
 } from "lucide-react";
 
 const API_URL = (
   import.meta.env.VITE_API_URL || "http://localhost:3000"
-).replace(/\/$/, "");
+).replace(/\/+$/, "");
 
-const FALLBACK_IMAGE =
-  "https://placehold.co/1200x800?text=No+Turf+Image";
+const containerClass = "mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8";
 
-const TurfDetails = () => {
-  const {
-    id: routeId,
-    turfId: routeTurfId,
-    slug: routeSlug,
-  } = useParams();
+const buttonClass =
+  "group inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-emerald-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-emerald-700 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-600";
 
-  const [turf, setTurf] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [imageLoading, setImageLoading] = useState(true);
-  const [error, setError] = useState("");
+const cardClass =
+  "rounded-[24px] border border-slate-200/80 bg-white shadow-[0_8px_30px_-18px_rgba(15,23,42,0.16)]";
 
-  const turfIdentifier = decodeURIComponent(
-    String(
-      routeId ||
-        routeTurfId ||
-        routeSlug ||
-        ""
-    )
-  ).trim();
+const cleanText = (value) =>
+  typeof value === "string" ? value.trim() : "";
 
-  useEffect(() => {
-    const controller = new AbortController();
-
-    const loadTurf = async () => {
-      if (!turfIdentifier) {
-        setTurf(null);
-        setError("Invalid turf ID.");
-        setLoading(false);
-        return;
-      }
-
-      try {
-        setLoading(true);
-        setError("");
-        setTurf(null);
-        setImageLoading(true);
-
-        const response = await fetch(
-          `${API_URL}/turfs/${encodeURIComponent(
-            turfIdentifier
-          )}`,
-          {
-            method: "GET",
-            signal: controller.signal,
-          }
-        );
-
-        const data = await response
-          .json()
-          .catch(() => ({}));
-
-        if (!response.ok) {
-          throw new Error(
-            data?.message ||
-              data?.error ||
-              "The requested turf could not be found."
-          );
-        }
-
-        const turfData =
-          data?.turf ||
-          data?.data ||
-          data;
-
-        if (
-          !turfData ||
-          typeof turfData !== "object" ||
-          Array.isArray(turfData)
-        ) {
-          throw new Error(
-            "Invalid turf data received from server."
-          );
-        }
-
-        setTurf(turfData);
-      } catch (err) {
-        if (err.name === "AbortError") {
-          return;
-        }
-
-        console.error(
-          "Turf details error:",
-          err
-        );
-
-        setTurf(null);
-        setError(
-          err?.message ||
-            "Failed to load turf details."
-        );
-      } finally {
-        if (!controller.signal.aborted) {
-          setLoading(false);
-        }
-      }
-    };
-
-    loadTurf();
-
-    return () => {
-      controller.abort();
-    };
-  }, [turfIdentifier]);
-
-  if (loading) {
-    return <TurfLoading />;
+const numberOrNull = (value) => {
+  if (
+    value == null ||
+    (typeof value !== "number" && typeof value !== "string") ||
+    (typeof value === "string" && !value.trim())
+  ) {
+    return null;
   }
 
-  if (!turf) {
-    return (
-      <TurfError
-        message={
-          error ||
-          "The requested turf could not be found."
-        }
-      />
-    );
-  }
-
-  /*
-   * Actual turf ID from MongoDB.
-   * This is intentionally different from
-   * the route parameter variable.
-   */
-  const turfId = String(
-    turf._id ||
-      turf.id ||
-      turf.turfId ||
-      turfIdentifier ||
-      ""
-  ).trim();
-
-  const turfName = String(
-    turf.name || "Unnamed Turf"
-  ).trim();
-
-  const turfImage =
-    typeof turf.image === "string" &&
-    turf.image.trim()
-      ? turf.image.trim()
-      : FALLBACK_IMAGE;
-
-  const turfLocation = String(
-    turf.location ||
-      turf.area ||
-      "Dhaka, Bangladesh"
-  ).trim();
-
-  const turfSport = String(
-    turf.sport || "Sports Turf"
-  ).trim();
-
-  const turfSize = String(
-    turf.size || "Standard"
-  ).trim();
-
-  const turfSurface = String(
-    turf.surface || "Artificial Grass"
-  ).trim();
-
-  const openingTime = String(
-    turf.openingTime || "8:00 AM"
-  ).trim();
-
-  const closingTime = String(
-    turf.closingTime || "11:00 PM"
-  ).trim();
-
-  const description = String(
-    turf.description ||
-      "A quality sports turf where you can enjoy your game with friends and teammates."
-  ).trim();
-
-  const ratingValue = Number(turf.rating);
-
-  const hasRating =
-    Number.isFinite(ratingValue) &&
-    ratingValue >= 0;
-
-  const rating = hasRating
-    ? ratingValue.toFixed(1)
-    : "New";
-
-  const reviewsValue = Number(turf.reviews);
-
-  const reviews =
-    Number.isFinite(reviewsValue) &&
-    reviewsValue >= 0
-      ? reviewsValue
-      : 0;
-
-  const priceValue = Number(turf.price);
-
-  const price =
-    Number.isFinite(priceValue) &&
-    priceValue >= 0
-      ? priceValue
-      : 0;
-
-  const facilities = Array.isArray(
-    turf.amenities
-  )
-    ? turf.amenities.filter(Boolean)
-    : Array.isArray(turf.features)
-      ? turf.features.filter(Boolean)
-      : [];
-
-  const bookingUrl = turfId
-    ? `/turfs/${encodeURIComponent(
-        turfId
-      )}/book`
-    : "/turfs";
-
-  return (
-    <main className="min-h-screen bg-gray-50">
-      {/* Back navigation */}
-      <section className="border-b border-gray-200 bg-white">
-        <div className="mx-auto max-w-7xl px-4 py-4 sm:px-6 lg:px-8">
-          <Link
-            to="/turfs"
-            className="group inline-flex items-center gap-2 text-sm font-medium text-gray-500 transition-colors duration-200 hover:text-green-600"
-          >
-            <ArrowLeft
-              size={17}
-              className="transition-transform duration-200 group-hover:-translate-x-1"
-            />
-
-            Back to all turfs
-          </Link>
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
-        <div className="grid gap-8 lg:grid-cols-[1.55fr_1fr]">
-          {/* LEFT COLUMN */}
-          <div className="space-y-6">
-            {/* Hero image */}
-            <div className="animate-[fadeIn_0.5s_ease-out]">
-              <div className="group relative overflow-hidden rounded-3xl bg-gray-200 shadow-sm">
-                {imageLoading && (
-                  <div className="absolute inset-0 z-10 flex items-center justify-center bg-gray-100">
-                    <div className="flex flex-col items-center gap-3">
-                      <Loader2
-                        size={30}
-                        className="animate-spin text-green-600"
-                      />
-
-                      <span className="text-xs font-medium text-gray-400">
-                        Loading image...
-                      </span>
-                    </div>
-                  </div>
-                )}
-
-                <img
-                  src={turfImage}
-                  alt={`${turfName} turf`}
-                  loading="eager"
-                  onLoad={() =>
-                    setImageLoading(false)
-                  }
-                  onError={(event) => {
-                    setImageLoading(false);
-
-                    if (
-                      event.currentTarget.src !==
-                      FALLBACK_IMAGE
-                    ) {
-                      event.currentTarget.src =
-                        FALLBACK_IMAGE;
-                    }
-                  }}
-                  className="h-[280px] w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.025] sm:h-[400px] lg:h-[480px]"
-                />
-
-                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-black/30 to-transparent" />
-
-                <div className="absolute left-4 top-4 rounded-full border border-white/30 bg-black/40 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-md">
-                  {turfSport}
-                </div>
-
-                <div className="absolute right-4 top-4 flex items-center gap-1.5 rounded-full border border-white/30 bg-white/90 px-3 py-1.5 shadow-sm backdrop-blur-md">
-                  <Star
-                    size={14}
-                    className={
-                      hasRating
-                        ? "fill-yellow-400 text-yellow-400"
-                        : "text-gray-300"
-                    }
-                  />
-
-                  <span className="text-xs font-bold text-gray-900">
-                    {rating}
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            {/* Main information */}
-            <div className="animate-[fadeInUp_0.55s_ease-out] rounded-3xl border border-gray-200 bg-white p-6 shadow-sm sm:p-8">
-              <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
-                <div className="min-w-0">
-                  <span className="inline-flex rounded-full bg-green-50 px-3 py-1.5 text-xs font-semibold text-green-700">
-                    {turfSport}
-                  </span>
-
-                  <h1 className="mt-3 text-2xl font-bold tracking-tight text-gray-900 sm:text-3xl">
-                    {turfName}
-                  </h1>
-
-                  <div className="mt-3 flex items-start gap-2 text-sm text-gray-500">
-                    <MapPin
-                      size={17}
-                      className="mt-0.5 shrink-0 text-green-600"
-                    />
-
-                    <span>{turfLocation}</span>
-                  </div>
-                </div>
-
-                <div className="flex shrink-0 items-center gap-2 self-start rounded-xl bg-gray-50 px-3 py-2">
-                  <Star
-                    size={17}
-                    className={
-                      hasRating
-                        ? "fill-yellow-400 text-yellow-400"
-                        : "text-gray-300"
-                    }
-                  />
-
-                  <span className="font-bold text-gray-900">
-                    {rating}
-                  </span>
-
-                  <span className="text-sm text-gray-400">
-                    ({reviews})
-                  </span>
-                </div>
-              </div>
-
-              <div className="my-7 h-px bg-gray-100" />
-
-              {/* About */}
-              <section>
-                <h2 className="text-lg font-semibold text-gray-900">
-                  About this turf
-                </h2>
-
-                <p className="mt-3 text-sm leading-7 text-gray-500 sm:text-[15px]">
-                  {description}
-                </p>
-              </section>
-
-              {/* Turf information */}
-              <div className="mt-8 grid gap-3 sm:grid-cols-3">
-                <InfoCard
-                  icon={<Users size={19} />}
-                  label="Turf Size"
-                  value={turfSize}
-                />
-
-                <InfoCard
-                  icon={<ShieldCheck size={19} />}
-                  label="Surface"
-                  value={turfSurface}
-                />
-
-                <InfoCard
-                  icon={<Clock3 size={19} />}
-                  label="Opening Hours"
-                  value={`${openingTime} - ${closingTime}`}
-                />
-              </div>
-
-              {/* Facilities */}
-              {facilities.length > 0 && (
-                <section className="mt-8">
-                  <h2 className="text-lg font-semibold text-gray-900">
-                    Facilities & Amenities
-                  </h2>
-
-                  <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                    {facilities.map(
-                      (facility, index) => (
-                        <div
-                          key={`${String(
-                            facility
-                          )}-${index}`}
-                          className="group flex items-center gap-3 rounded-xl border border-gray-100 bg-gray-50 px-4 py-3 transition-all duration-200 hover:-translate-y-0.5 hover:border-green-100 hover:bg-green-50"
-                        >
-                          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-green-100 text-green-600 transition-transform duration-200 group-hover:scale-110">
-                            <CheckCircle2
-                              size={16}
-                            />
-                          </div>
-
-                          <span className="text-sm font-medium text-gray-600">
-                            {facility}
-                          </span>
-                        </div>
-                      )
-                    )}
-                  </div>
-                </section>
-              )}
-            </div>
-          </div>
-
-          {/* RIGHT COLUMN */}
-          <aside>
-            <div className="animate-[fadeInUp_0.65s_ease-out] lg:sticky lg:top-24">
-              <div className="rounded-3xl border border-gray-200 bg-white p-6 shadow-sm sm:p-7">
-                {/* Price */}
-                <div className="flex items-end justify-between gap-4">
-                  <div>
-                    <p className="text-sm text-gray-400">
-                      Starting from
-                    </p>
-
-                    <div className="mt-1 flex items-baseline gap-1">
-                      <span className="text-3xl font-bold tracking-tight text-gray-900">
-                        ৳{price.toLocaleString("en-BD")}
-                      </span>
-
-                      <span className="text-sm text-gray-400">
-                        / hour
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-1.5 rounded-xl bg-green-50 px-3 py-2">
-                    <Star
-                      size={15}
-                      className={
-                        hasRating
-                          ? "fill-yellow-400 text-yellow-400"
-                          : "text-gray-300"
-                      }
-                    />
-
-                    <span className="text-sm font-bold text-green-700">
-                      {rating}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="my-6 h-px bg-gray-100" />
-
-                {/* Quick information */}
-                <div className="space-y-4">
-                  <BookingInfo
-                    icon={
-                      <CalendarDays size={19} />
-                    }
-                    label="Availability"
-                    value="Check available slots"
-                    link={bookingUrl}
-                  />
-
-                  <BookingInfo
-                    icon={<Clock3 size={19} />}
-                    label="Opening Hours"
-                    value={`${openingTime} - ${closingTime}`}
-                  />
-
-                  <BookingInfo
-                    icon={<MapPin size={19} />}
-                    label="Location"
-                    value={turfLocation}
-                  />
-                </div>
-
-                {/* CTA */}
-                <Link
-                  to={bookingUrl}
-                  className="group mt-7 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-green-600 px-5 py-3.5 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-green-700 hover:shadow-lg hover:shadow-green-600/20 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2"
-                >
-                  Check Availability
-
-                  <ArrowRight
-                    size={17}
-                    className="transition-transform duration-200 group-hover:translate-x-1"
-                  />
-                </Link>
-
-                {/* Security note */}
-                <div className="mt-5 flex items-start gap-2.5 rounded-xl bg-gray-50 p-3.5">
-                  <ShieldCheck
-                    size={17}
-                    className="mt-0.5 shrink-0 text-green-600"
-                  />
-
-                  <p className="text-xs leading-5 text-gray-500">
-                    Select your preferred date and
-                    time to see available slots and
-                    complete your booking.
-                  </p>
-                </div>
-              </div>
-            </div>
-          </aside>
-        </div>
-      </section>
-
-      {/* Animations */}
-      <style>{`
-        @keyframes fadeIn {
-          from {
-            opacity: 0;
-          }
-
-          to {
-            opacity: 1;
-          }
-        }
-
-        @keyframes fadeInUp {
-          from {
-            opacity: 0;
-            transform: translateY(14px);
-          }
-
-          to {
-            opacity: 1;
-            transform: translateY(0);
-          }
-        }
-
-        @media (prefers-reduced-motion: reduce) {
-          *,
-          *::before,
-          *::after {
-            animation-duration: 0.01ms !important;
-            animation-iteration-count: 1 !important;
-            transition-duration: 0.01ms !important;
-            scroll-behavior: auto !important;
-          }
-        }
-      `}</style>
-    </main>
-  );
+  const number = Number(value);
+  return Number.isFinite(number) && number >= 0 ? number : null;
 };
 
-const InfoCard = ({
-  icon,
-  label,
-  value,
-}) => {
+function HeroImage({ src, name }) {
+  const [status, setStatus] = useState(src ? "loading" : "error");
+
   return (
-    <div className="group rounded-2xl border border-gray-100 bg-gray-50 p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-green-100 hover:bg-green-50">
-      <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-white text-green-600 shadow-sm transition-transform duration-200 group-hover:scale-105">
-        {icon}
-      </div>
+    <div className="relative isolate aspect-[4/3] overflow-hidden rounded-[24px] bg-slate-100 sm:aspect-[16/10] lg:aspect-[1.65]">
+      {status !== "error" ? (
+        <img
+          src={src}
+          alt={`${name} turf`}
+          fetchPriority="high"
+          decoding="async"
+          onLoad={() => setStatus("loaded")}
+          onError={() => setStatus("error")}
+          className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-300 motion-reduce:transition-none ${
+            status === "loaded" ? "opacity-100" : "opacity-0"
+          }`}
+        />
+      ) : (
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-slate-500">
+          <ImageOff size={30} strokeWidth={1.5} />
+          <span className="text-sm">Turf image unavailable</span>
+        </div>
+      )}
 
-      <p className="mt-3 text-xs text-gray-400">
-        {label}
-      </p>
-
-      <p className="mt-1 text-sm font-semibold text-gray-900">
-        {value}
-      </p>
+      {status === "loading" && (
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 animate-pulse bg-slate-200 motion-reduce:animate-none"
+        />
+      )}
     </div>
   );
-};
+}
 
-const BookingInfo = ({
-  icon,
-  label,
-  value,
-  link,
-}) => {
-  const content = (
-    <div className="group flex items-center gap-3">
-      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-green-50 text-green-600 transition-all duration-200 group-hover:scale-105 group-hover:bg-green-100">
-        {icon}
-      </div>
-
+function InfoItem({ icon: Icon, label, value }) {
+  return (
+    <div className="flex min-w-0 items-start gap-3 rounded-2xl border border-slate-100 bg-slate-50/80 p-4">
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-emerald-700 shadow-sm">
+        <Icon size={19} strokeWidth={1.8} />
+      </span>
       <div className="min-w-0">
-        <p className="text-xs text-gray-400">
-          {label}
-        </p>
-
-        <p
-          className={`mt-0.5 text-sm font-medium ${
-            link
-              ? "text-gray-900 transition-colors group-hover:text-green-600"
-              : "text-gray-900"
-          }`}
-        >
+        <p className="text-xs font-medium text-slate-500">{label}</p>
+        <p className="mt-1 break-words text-sm font-semibold leading-5 text-slate-900">
           {value}
         </p>
       </div>
     </div>
   );
+}
 
-  if (link) {
-    return (
-      <Link to={link} className="block">
-        {content}
-      </Link>
-    );
-  }
-
-  return content;
-};
-
-const TurfLoading = () => {
+function TurfLoading() {
   return (
-    <main className="min-h-screen bg-gray-50 px-4 py-10">
-      <div className="mx-auto max-w-7xl">
-        <div className="animate-pulse">
-          <div className="h-5 w-32 rounded bg-gray-200" />
-
-          <div className="mt-8 grid gap-8 lg:grid-cols-[1.55fr_1fr]">
+    <main className="min-h-screen bg-[#f7f9f8] py-8">
+      <div className={containerClass} role="status" aria-label="Loading turf details">
+        <div className="animate-pulse motion-reduce:animate-none">
+          <div className="h-5 w-36 rounded-lg bg-slate-200" />
+          <div className="mt-7 grid gap-7 lg:grid-cols-[minmax(0,1.8fr)_minmax(300px,1fr)]">
             <div>
-              <div className="h-[300px] rounded-3xl bg-gray-200 sm:h-[400px] lg:h-[480px]" />
-
-              <div className="mt-6 rounded-3xl bg-white p-8">
-                <div className="h-5 w-20 rounded bg-gray-200" />
-
-                <div className="mt-4 h-9 w-2/3 rounded bg-gray-200" />
-
-                <div className="mt-3 h-4 w-1/3 rounded bg-gray-200" />
-
-                <div className="mt-8 h-px bg-gray-100" />
-
-                <div className="mt-8 h-5 w-40 rounded bg-gray-200" />
-
-                <div className="mt-4 h-20 rounded bg-gray-100" />
+              <div className="aspect-[4/3] rounded-[24px] bg-slate-200 sm:aspect-[16/10] lg:aspect-[1.65]" />
+              <div className={`${cardClass} mt-6 p-6`}>
+                <div className="h-8 w-2/3 rounded-lg bg-slate-200" />
+                <div className="mt-4 h-4 w-1/2 rounded bg-slate-100" />
+                <div className="mt-8 h-20 rounded-xl bg-slate-100" />
               </div>
             </div>
-
-            <div>
-              <div className="h-[450px] rounded-3xl bg-white" />
+            <div className={`${cardClass} h-72 p-6`}>
+              <div className="h-8 w-32 rounded bg-slate-200" />
+              <div className="mt-8 h-12 rounded-xl bg-slate-100" />
             </div>
           </div>
         </div>
       </div>
     </main>
   );
-};
+}
 
-const TurfError = ({ message }) => {
+function TurfError({ message, onRetry }) {
   return (
-    <main className="flex min-h-[70vh] items-center justify-center bg-gray-50 px-4">
-      <div className="max-w-md text-center">
-        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-red-50">
-          <AlertCircle
-            size={28}
-            className="text-red-500"
-          />
+    <main className="flex min-h-[70vh] items-center justify-center bg-[#f7f9f8] px-4 py-12">
+      <div className={`${cardClass} w-full max-w-md p-7 text-center sm:p-9`}>
+        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-red-50 text-red-600">
+          <AlertCircle size={27} />
         </div>
-
-        <h1 className="mt-5 text-2xl font-bold text-gray-900">
-          Unable to load turf
+        <h1 className="mt-5 text-2xl font-bold tracking-tight text-slate-950">
+          Turf unavailable
         </h1>
-
-        <p className="mt-3 text-sm leading-6 text-gray-500">
+        <p role="alert" className="mt-2 text-sm leading-6 text-slate-600">
           {message}
         </p>
-
-        <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:justify-center">
-          <button
-            type="button"
-            onClick={() =>
-              window.location.reload()
-            }
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-green-600 px-5 py-3 text-sm font-semibold text-white transition-all duration-200 hover:-translate-y-0.5 hover:bg-green-700"
-          >
-            <RefreshCw size={16} />
-            Try again
+        <div className="mt-6 flex flex-wrap justify-center gap-3">
+          <button type="button" onClick={onRetry} className={buttonClass}>
+            <RefreshCw size={16} /> Try again
           </button>
-
           <Link
             to="/turfs"
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-green-600 px-5 py-3 text-sm font-semibold text-white transition-all duration-200 hover:-translate-y-0.5 hover:bg-green-700"
+            className="inline-flex min-h-12 items-center gap-2 rounded-2xl border border-slate-200 px-5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
           >
-            <ArrowLeft size={17} />
-            Back to Turfs
+            <ArrowLeft size={16} /> All turfs
           </Link>
         </div>
       </div>
     </main>
   );
-};
+}
 
-export default TurfDetails;
+export default function TurfDetails() {
+  const { id, turfId, slug } = useParams();
+  // React Router already decodes route parameters.
+  const identifier = String(id || turfId || slug || "").trim();
+
+  const [turf, setTurf] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [retry, setRetry] = useState(0);
+  const reduceMotion = useReducedMotion();
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function loadTurf() {
+      setLoading(true);
+      setError("");
+      setTurf(null);
+
+      try {
+        if (!identifier) throw new Error("Invalid turf ID.");
+
+        const response = await fetch(
+          `${API_URL}/turfs/${encodeURIComponent(identifier)}`,
+          { signal: controller.signal }
+        );
+
+        const data = await response.json().catch(() => null);
+
+        if (!response.ok) {
+          throw new Error(
+            typeof data?.message === "string"
+              ? data.message
+              : "Unable to load this turf."
+          );
+        }
+
+        const item = data?.turf ?? data?.data ?? data;
+
+        if (!item || typeof item !== "object" || Array.isArray(item)) {
+          throw new Error("Invalid turf data received from server.");
+        }
+
+        if (!controller.signal.aborted) setTurf(item);
+      } catch (err) {
+        if (controller.signal.aborted) return;
+        setError(err.message || "Failed to load turf details.");
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
+      }
+    }
+
+    loadTurf();
+    return () => controller.abort();
+  }, [identifier, retry]);
+
+  if (loading) return <TurfLoading />;
+
+  if (!turf) {
+    return (
+      <TurfError
+        message={error || "The requested turf could not be found."}
+        onRetry={() => {
+          setLoading(true);
+          setRetry((value) => value + 1);
+        }}
+      />
+    );
+  }
+
+  const name = cleanText(turf.name) || "Unnamed Turf";
+  const actualId = String(
+    turf._id || turf.id || turf.turfId || identifier
+  ).trim();
+
+  const image = cleanText(turf.image);
+  const location = cleanText(turf.location) || cleanText(turf.area);
+  const sport = cleanText(turf.sport) || "Sports Turf";
+  const size = cleanText(turf.size);
+  const surface = cleanText(turf.surface);
+  const description = cleanText(turf.description);
+  const opening = cleanText(turf.openingTime);
+  const closing = cleanText(turf.closingTime);
+
+  const hours =
+    opening && closing
+      ? `${opening} – ${closing}`
+      : opening
+        ? `Opens ${opening}`
+        : closing
+          ? `Closes ${closing}`
+          : "";
+
+  const rating = numberOrNull(turf.rating);
+  const hasRating = rating !== null && rating <= 5;
+  const reviews = numberOrNull(turf.reviews);
+  const price = numberOrNull(turf.price);
+
+  const rawFacilities = Array.isArray(turf.amenities)
+    ? turf.amenities
+    : Array.isArray(turf.features)
+      ? turf.features
+      : [];
+
+  const facilities = [
+    ...new Set(rawFacilities.map(cleanText).filter(Boolean)),
+  ];
+
+  const bookingUrl = `/turfs/${encodeURIComponent(actualId)}/book`;
+
+  const info = [
+    { icon: Users, label: "Turf size", value: size },
+    { icon: Layers, label: "Surface", value: surface },
+    { icon: Clock3, label: "Opening hours", value: hours },
+  ].filter((item) => item.value);
+
+  const entrance = (delay = 0) => ({
+    initial: reduceMotion ? false : { opacity: 0, y: 12 },
+    animate: { opacity: 1, y: 0 },
+    transition: {
+      duration: reduceMotion ? 0 : 0.4,
+      delay: reduceMotion ? 0 : delay,
+      ease: [0.22, 1, 0.36, 1],
+    },
+  });
+
+  const priceDisplay = price === null
+    ? "See booking rates"
+    : `৳${price.toLocaleString("en-BD")}`;
+
+  return (
+    <main className="min-h-screen bg-[#f7f9f8] pb-28 lg:pb-12">
+      <div className={containerClass}>
+        {/* Navigation */}
+        <nav aria-label="Breadcrumb" className="flex items-center gap-3 py-5 sm:py-6">
+          <Link
+            to="/turfs"
+            className="group inline-flex items-center gap-2 text-sm font-medium text-slate-600 transition-colors hover:text-emerald-700"
+          >
+            <span className="flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-white">
+              <ArrowLeft size={16} className="transition-transform group-hover:-translate-x-0.5 motion-reduce:transform-none" />
+            </span>
+            All turfs
+          </Link>
+          <span aria-hidden="true" className="text-slate-300">/</span>
+          <span className="truncate text-sm text-slate-500">Turf details</span>
+        </nav>
+
+        <div className="grid items-start gap-7 lg:grid-cols-[minmax(0,1.8fr)_minmax(300px,1fr)] lg:gap-8">
+          {/* Main content */}
+          <motion.div {...entrance()} className="min-w-0 space-y-6">
+            <div className="relative">
+              <HeroImage key={image} src={image} name={name} />
+
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 rounded-b-[24px] bg-gradient-to-t from-black/35 to-transparent" />
+
+              <div className="absolute left-4 top-4 inline-flex max-w-[70%] items-center gap-2 rounded-full border border-white/25 bg-slate-950/55 px-3.5 py-2 text-xs font-semibold text-white backdrop-blur-md sm:left-5 sm:top-5">
+                <Trophy size={14} className="shrink-0 text-emerald-300" />
+                <span className="truncate">{sport}</span>
+              </div>
+            </div>
+
+            <section className={`${cardClass} p-5 sm:p-8`}>
+              <div className="flex flex-wrap items-start justify-between gap-4">
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold uppercase tracking-[0.16em] text-emerald-700">
+                    Khelaro venue
+                  </p>
+                  <h1 className="mt-2 break-words text-3xl font-bold leading-tight tracking-tight text-slate-950 sm:text-4xl">
+                    {name}
+                  </h1>
+                  {location && (
+                    <p className="mt-3 flex items-start gap-2 text-sm leading-6 text-slate-600 sm:text-base">
+                      <MapPin size={18} className="mt-1 shrink-0 text-emerald-600" />
+                      {location}
+                    </p>
+                  )}
+                </div>
+
+                {hasRating && (
+                  <div className="inline-flex items-center gap-2 rounded-full border border-amber-100 bg-amber-50 px-3.5 py-2">
+                    <Star size={16} className="fill-amber-400 text-amber-400" />
+                    <span className="text-sm font-bold text-slate-900">
+                      {rating.toFixed(1)}
+                    </span>
+                    {reviews !== null && (
+                      <span className="text-xs text-slate-600">
+                        ({reviews} reviews)
+                      </span>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {(description || info.length > 0 || facilities.length > 0) && (
+                <div className="my-7 h-px bg-slate-100" />
+              )}
+
+              {description && (
+                <section>
+                  <h2 className="text-xl font-bold tracking-tight text-slate-900">
+                    About this turf
+                  </h2>
+                  <p className="mt-3 whitespace-pre-line text-sm leading-7 text-slate-600 sm:text-[15px]">
+                    {description}
+                  </p>
+                </section>
+              )}
+
+              {info.length > 0 && (
+                <div className="mt-7 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                  {info.map((item) => (
+                    <InfoItem key={item.label} {...item} />
+                  ))}
+                </div>
+              )}
+
+              {facilities.length > 0 && (
+                <section className="mt-8 border-t border-slate-100 pt-7">
+                  <h2 className="text-xl font-bold tracking-tight text-slate-900">
+                    Facilities & amenities
+                  </h2>
+                  <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+                    {facilities.map((facility) => (
+                      <li
+                        key={facility}
+                        className="flex items-center gap-3 rounded-xl border border-slate-100 px-4 py-3"
+                      >
+                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-700">
+                          <Check size={15} strokeWidth={2.5} />
+                        </span>
+                        <span className="text-sm font-medium text-slate-700">
+                          {facility}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+            </section>
+          </motion.div>
+
+          {/* Desktop booking panel */}
+          <motion.aside {...entrance(0.08)} className="hidden min-w-0 lg:block">
+            <div className="sticky top-24 overflow-hidden rounded-[26px] border border-emerald-900/10 bg-white shadow-[0_16px_45px_-25px_rgba(6,78,59,0.3)]">
+              <div className="relative isolate overflow-hidden bg-[#062c25] p-6 text-white xl:p-8">
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top_right,rgba(16,185,129,0.35),transparent_65%)]"
+                />
+                <p className="text-sm font-medium text-emerald-100/80">
+                  {price !== null ? "Starting from" : "Booking"}
+                </p>
+                <div className="mt-2 flex flex-wrap items-baseline gap-2">
+                  <span className="text-3xl font-bold tracking-tight xl:text-4xl">
+                    {priceDisplay}
+                  </span>
+                  {price !== null && (
+                    <span className="text-sm text-emerald-100/75">/ hour</span>
+                  )}
+                </div>
+              </div>
+
+              <div className="p-6 xl:p-8">
+                <h2 className="text-lg font-bold tracking-tight text-slate-950">
+                  Book this turf
+                </h2>
+                <p className="mt-2 text-sm leading-6 text-slate-600">
+                  Choose a date and check available time slots.
+                </p>
+
+                <div className="mt-5 space-y-3">
+                  {hours && (
+                    <div className="flex items-start gap-3 text-sm text-slate-600">
+                      <Clock3 size={18} className="mt-0.5 shrink-0 text-emerald-700" />
+                      <span>{hours}</span>
+                    </div>
+                  )}
+                  {location && (
+                    <div className="flex items-start gap-3 text-sm text-slate-600">
+                      <MapPin size={18} className="mt-0.5 shrink-0 text-emerald-700" />
+                      <span>{location}</span>
+                    </div>
+                  )}
+                </div>
+
+                <Link to={bookingUrl} className={`${buttonClass} mt-6 w-full`}>
+                  <CalendarDays size={18} />
+                  Check availability
+                  <ArrowRight size={16} className="transition-transform group-hover:translate-x-1 motion-reduce:transform-none" />
+                </Link>
+
+                <p className="mt-4 text-center text-xs leading-5 text-slate-500">
+                  View available slots before confirming your booking.
+                </p>
+              </div>
+            </div>
+          </motion.aside>
+        </div>
+      </div>
+
+      {/* Mobile booking bar */}
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-8px_30px_-18px_rgba(15,23,42,0.25)] backdrop-blur-xl lg:hidden">
+        <div className="mx-auto flex max-w-2xl items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-xs text-slate-500">
+              {price !== null ? "Starting from" : "Booking"}
+            </p>
+            <p className="text-lg font-bold tracking-tight text-slate-950">
+              {price !== null ? priceDisplay : "View slots"}
+              {price !== null && (
+                <span className="ml-1 text-xs font-normal text-slate-500">/ hr</span>
+              )}
+            </p>
+          </div>
+          <Link to={bookingUrl} className={buttonClass}>
+            Check slots <ArrowRight size={16} />
+          </Link>
+        </div>
+      </div>
+    </main>
+  );
+}
