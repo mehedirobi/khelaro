@@ -1,9 +1,5 @@
-import {
-  Search,
-  CalendarCheck2,
-  Play,
-  ArrowRight,
-} from "lucide-react";
+import { Link } from "react-router-dom";
+import { Search, CalendarCheck2, Trophy, ArrowRight } from "lucide-react";
 
 const steps = [
   {
@@ -11,161 +7,150 @@ const steps = [
     icon: Search,
     title: "Find a turf",
     description:
-      "Search nearby turfs by location, sport, date and availability.",
+      "Explore grounds by location and sport to find the right fit for your team.",
   },
   {
     number: "02",
     icon: CalendarCheck2,
     title: "Choose your slot",
     description:
-      "Pick an available time slot that works for you and your team.",
+      "Check availability and select a date and time that works for your team.",
   },
   {
     number: "03",
-    icon: Play,
+    icon: Trophy,
     title: "Book & play",
     description:
-      "Confirm your booking, complete payment and get ready to play.",
+      "Confirm your booking, gather your team, and get ready for game day.",
   },
 ];
 
 const HowItWorks = () => {
   return (
-    <section className="relative overflow-hidden bg-gray-50 py-20 sm:py-24 lg:py-28">
-      {/* Background decoration */}
-      <div
-        className="pointer-events-none absolute -left-40 top-20 h-80 w-80 rounded-full bg-green-100/50 blur-3xl"
-        aria-hidden="true"
-      />
+    <section
+      aria-labelledby="how-it-works-title"
+      className="bg-[#f7f9f6] py-16 sm:py-20 lg:py-24"
+    >
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <header className="mx-auto max-w-2xl text-center">
+          <span className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-white px-4 py-1.5 text-xs font-semibold tracking-wide text-emerald-800">
+            <span
+              aria-hidden="true"
+              className="h-1.5 w-1.5 rounded-full bg-emerald-600"
+            />
+            How it works
+          </span>
 
-      <div
-        className="pointer-events-none absolute -right-40 bottom-0 h-80 w-80 rounded-full bg-emerald-100/40 blur-3xl"
-        aria-hidden="true"
-      />
-
-      <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        {/* Header */}
-        <div className="mx-auto max-w-2xl text-center">
-          <div className="mb-3 inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-green-600">
-            <span className="h-1.5 w-1.5 rounded-full bg-green-600" />
-            Simple process
-          </div>
-
-          <h2 className="text-3xl font-extrabold tracking-[-0.025em] text-gray-950 sm:text-4xl lg:text-[42px] lg:leading-[1.15]">
-            Book your game in 3 steps
+          <h2
+            id="how-it-works-title"
+            className="mt-5 text-3xl font-bold leading-tight tracking-tight text-slate-950 sm:text-4xl lg:text-5xl"
+          >
+            Book your game in{" "}
+            <span className="text-emerald-700">3 steps</span>
           </h2>
 
-          <p className="mx-auto mt-4 max-w-xl text-sm leading-6 text-gray-500 sm:text-base sm:leading-7">
-            No calls, no unnecessary hassle. Find your turf, choose
-            your slot, and get your game started.
+          <p className="mx-auto mt-4 max-w-lg text-sm leading-7 text-slate-600 sm:text-base">
+            From finding a ground to confirming your slot, Khelaro
+            keeps the booking process simple.
           </p>
-        </div>
+        </header>
 
-        {/* Steps */}
-        <div className="relative mt-12 grid gap-6 md:mt-16 md:grid-cols-3 md:gap-8">
-          {/* Connector */}
-          <div
-            className="pointer-events-none absolute left-[16.66%] right-[16.66%] top-[52px] hidden h-px bg-gradient-to-r from-transparent via-green-200 to-transparent md:block"
-            aria-hidden="true"
-          />
-
-          {steps.map((step, index) => {
-            const Icon = step.icon;
-
-            return (
-              <div
-                key={step.number}
-                className="how-step group relative rounded-3xl border border-gray-200 bg-white p-7 text-center shadow-sm transition-all duration-300 hover:-translate-y-1.5 hover:border-green-200 hover:shadow-xl hover:shadow-gray-900/[0.06] sm:p-8"
-                style={{
-                  animationDelay: `${index * 100}ms`,
-                }}
+        <ol className="mt-10 grid gap-6 sm:mt-14 md:grid-cols-3 lg:gap-8">
+          {steps.map(({ number, icon: Icon, title, description }) => (
+            <li key={number} className="min-w-0">
+              <article
+                className="
+                  group relative isolate flex h-full flex-col
+                  rounded-3xl border border-slate-200 bg-white p-6
+                  shadow-sm sm:p-8
+                  [transform:translateY(0)]
+                  transition-[transform,border-color] duration-[700ms]
+                  ease-[cubic-bezier(0.22,0.61,0.36,1)]
+                  [@media(hover:hover)_and_(pointer:fine)]:hover:border-emerald-300
+                  motion-safe:[@media(hover:hover)_and_(pointer:fine)]:hover:[transform:translateY(-8px)]
+                  motion-reduce:transition-none
+                "
               >
-                {/* Step icon */}
-                <div className="relative mx-auto flex h-24 w-24 items-center justify-center rounded-[28px] border border-gray-200 bg-white shadow-sm transition-all duration-300 group-hover:border-green-200 group-hover:bg-green-50 group-hover:shadow-lg group-hover:shadow-green-600/10">
-                  {/* Icon */}
-                  <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-green-50 text-green-600 transition-all duration-300 group-hover:scale-105 group-hover:bg-green-600 group-hover:text-white">
-                    <Icon
-                      size={27}
-                      strokeWidth={1.9}
-                      className="transition-transform duration-300 group-hover:scale-105"
-                    />
-                  </div>
+                {/* Fade in a fixed shadow instead of animating its blur. */}
+                <span
+                  aria-hidden="true"
+                  className="
+                    pointer-events-none absolute inset-0 -z-10 rounded-3xl
+                    opacity-0 shadow-[0_18px_36px_rgba(15,23,42,0.12)]
+                    transition-opacity duration-[700ms]
+                    ease-[cubic-bezier(0.22,0.61,0.36,1)]
+                    [@media(hover:hover)_and_(pointer:fine)]:group-hover:opacity-100
+                    motion-reduce:transition-none
+                  "
+                />
 
-                  {/* Number */}
-                  <span className="absolute -right-2 -top-2 flex h-8 w-8 items-center justify-center rounded-full border-4 border-gray-50 bg-green-600 text-[10px] font-bold tracking-wide text-white shadow-sm transition-all duration-300 group-hover:border-green-50 group-hover:bg-green-700">
-                    {step.number}
+                <div className="flex items-center justify-between gap-4">
+                  <span className="relative isolate flex h-14 w-14 items-center justify-center overflow-hidden rounded-2xl bg-emerald-50 text-emerald-700">
+                    <span
+                      aria-hidden="true"
+                      className="
+                        absolute inset-0 -z-10 bg-emerald-700 opacity-0
+                        transition-opacity duration-[700ms] ease-in-out
+                        [@media(hover:hover)_and_(pointer:fine)]:group-hover:opacity-100
+                        motion-reduce:transition-none
+                      "
+                    />
+                    <Icon
+                      aria-hidden="true"
+                      size={26}
+                      strokeWidth={1.8}
+                      className="
+                        transition-[transform,color] duration-[700ms]
+                        ease-[cubic-bezier(0.22,0.61,0.36,1)]
+                        [@media(hover:hover)_and_(pointer:fine)]:group-hover:text-white
+                        motion-safe:[@media(hover:hover)_and_(pointer:fine)]:group-hover:[transform:scale(1.12)]
+                        motion-reduce:transition-none
+                      "
+                    />
+                  </span>
+
+                  <span className="rounded-full bg-slate-100 px-3 py-1.5 text-xs font-semibold tabular-nums tracking-widest text-slate-500">
+                    <span className="sr-only">Step </span>
+                    {number}
                   </span>
                 </div>
 
-                {/* Content */}
-                <div className="mt-6">
-                  <h3 className="text-lg font-bold tracking-tight text-gray-900">
-                    {step.title}
-                  </h3>
+                <h3 className="mt-7 text-xl font-bold leading-snug tracking-tight text-slate-950">
+                  {title}
+                </h3>
+                <p className="mt-2 text-sm leading-7 text-slate-600 sm:text-base">
+                  {description}
+                </p>
+              </article>
+            </li>
+          ))}
+        </ol>
 
-                  <p className="mx-auto mt-2 max-w-xs text-sm leading-6 text-gray-500">
-                    {step.description}
-                  </p>
-                </div>
-
-                {/* Bottom indicator */}
-                <div className="mx-auto mt-6 h-1 w-8 origin-center scale-x-0 rounded-full bg-green-500 transition-transform duration-300 group-hover:scale-x-100" />
-
-                {/* Mobile connector */}
-                {index < steps.length - 1 && (
-                  <div
-                    className="absolute -bottom-6 left-1/2 h-6 w-px border-l border-dashed border-green-200 md:hidden"
-                    aria-hidden="true"
-                  />
-                )}
-              </div>
-            );
-          })}
-        </div>
-
-        {/* Bottom CTA */}
-        <div className="mt-10 flex justify-center">
-          <div className="inline-flex items-center gap-2 rounded-full border border-green-100 bg-green-50 px-4 py-2 text-xs font-semibold text-green-700">
-            <span className="h-1.5 w-1.5 rounded-full bg-green-500" />
-            Simple, fast and hassle-free booking
+        <div className="mt-10 flex justify-center sm:mt-12">
+          <Link
+            to="/turfs"
+            className="
+              group inline-flex min-h-12 items-center justify-center gap-2.5
+              rounded-full bg-emerald-700 px-6 py-3 text-sm font-semibold
+              text-white transition-colors duration-500 ease-in-out
+              hover:bg-emerald-800 focus-visible:outline-2
+              focus-visible:outline-offset-4 focus-visible:outline-emerald-700
+              motion-reduce:transition-none
+            "
+          >
+            Explore turfs
             <ArrowRight
-              size={14}
-              className="transition-transform duration-300 hover:translate-x-1"
+              aria-hidden="true"
+              size={17}
+              className="
+                transition-[transform] duration-500 ease-in-out
+                motion-safe:group-hover:[transform:translateX(3px)]
+                motion-reduce:transition-none
+              "
             />
-          </div>
+          </Link>
         </div>
       </div>
-
-      {/* Entrance animation */}
-      <style>{`
-        .how-step {
-          animation: howStepFadeUp 550ms ease-out both;
-        }
-
-        @keyframes howStepFadeUp {
-          from {
-            opacity: 0;
-            transform: translateY(14px);
-          }
-
-          to {
-            opacity: 1;
-            transform: translateY(0);
-          }
-        }
-
-        @media (prefers-reduced-motion: reduce) {
-          .how-step {
-            animation: none;
-          }
-
-          *,
-          *::before,
-          *::after {
-            transition-duration: 0.01ms !important;
-          }
-        }
-      `}</style>
     </section>
   );
 };
