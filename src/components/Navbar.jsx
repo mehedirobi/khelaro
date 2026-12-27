@@ -1,5 +1,11 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
+import {
+  AnimatePresence,
+  LayoutGroup,
+  motion,
+  useReducedMotion,
+} from "framer-motion";
 import {
   Menu,
   X,
@@ -8,14 +14,13 @@ import {
   UserRound,
   Heart,
   LogOut,
-  LogIn,
-  UserPlus,
   Users,
   CalendarDays,
   Wallet,
   MapPin,
 } from "lucide-react";
-import  useAuth  from "../hooks/useAuth";
+import useAuth from "../hooks/useAuth";
+import Logo from "./Logo";
 
 const navLinks = [
   { label: "Home", to: "/" },
@@ -37,141 +42,129 @@ const adminLinks = [
   { label: "Revenue", to: "/admin/revenue", icon: Wallet },
 ];
 
-function KhelaroLogo() {
+const focusClass =
+  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-700";
+
+const primaryButtonClass = `inline-flex items-center justify-center rounded-full
+  bg-[#166534] px-5 py-2.5 text-sm font-semibold text-white
+  shadow-sm transition-colors duration-200 hover:bg-[#14532d]
+  motion-reduce:transition-none ${focusClass}`;
+
+const accountLinkClass = ({ isActive }) =>
+  `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium
+   transition-colors duration-200 motion-reduce:transition-none ${focusClass} ${
+     isActive
+       ? "bg-green-50 text-green-800"
+       : "text-slate-700 hover:bg-green-50 hover:text-green-800"
+   }`;
+
+function DesktopNav({ reduceMotion }) {
   return (
-    <Link
-      to="/"
-      aria-label="Khelaro home"
-      className="inline-flex shrink-0 items-center gap-2.5"
-    >
-      <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-green-500 text-white">
-        <svg
-          viewBox="0 0 40 40"
-          fill="none"
-          className="h-7 w-7"
-          aria-hidden="true"
-        >
-          <rect
-            x="4"
-            y="7"
-            width="32"
-            height="26"
-            rx="3"
-            stroke="currentColor"
-            strokeWidth="2"
-          />
-          <path
-            d="M20 7v26M4 14h6v12H4m32-12h-6v12h6"
-            stroke="currentColor"
-            strokeWidth="2"
-          />
-          <circle
-            cx="20"
-            cy="20"
-            r="4.5"
-            stroke="currentColor"
-            strokeWidth="2"
-          />
-        </svg>
-      </span>
-      <span className="text-2xl font-extrabold tracking-tight text-slate-900">
-        Khelaro<span className="text-green-500">.</span>
-      </span>
-    </Link>
+    <LayoutGroup id="khelaro-nav">
+      <nav
+        aria-label="Main navigation"
+        className="hidden items-center gap-1 rounded-full border border-white/80
+          bg-slate-100/75 p-1.5 shadow-[inset_0_1px_3px_rgba(15,23,42,0.06)]
+          lg:flex"
+      >
+        {navLinks.map(({ label, to }) => (
+          <NavLink
+            key={to}
+            to={to}
+            end={to === "/"}
+            className={({ isActive }) =>
+              `relative rounded-full px-5 py-2.5 text-sm font-semibold
+               tracking-[-0.01em] transition-colors duration-200
+               motion-reduce:transition-none ${focusClass} ${
+                 isActive
+                   ? "text-white"
+                   : "text-slate-600 hover:text-green-800"
+               }`
+            }
+          >
+            {({ isActive }) => (
+              <>
+                {isActive && (
+                  <motion.span
+                    layoutId="active-pill"
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 rounded-full
+                      bg-[#166534] shadow-[0_2px_6px_rgba(22,101,52,0.22)]"
+                    transition={
+                      reduceMotion
+                        ? { duration: 0 }
+                        : { type: "spring", stiffness: 380, damping: 34 }
+                    }
+                  />
+                )}
+                <span className="relative">{label}</span>
+              </>
+            )}
+          </NavLink>
+        ))}
+      </nav>
+    </LayoutGroup>
   );
 }
 
-function DesktopNav() {
-  const { pathname } = useLocation();
-  const navRef = useRef(null);
-  const [pill, setPill] = useState(null);
-  const [animated, setAnimated] = useState(false);
+function AccountLinks({ role, onNavigate, onLogout, pending, error }) {
+  const dashboardPath = dashboardPaths[role] || dashboardPaths.customer;
+  const profilePath =
+    role === "owner" ? "/owner-dashboard/profile" : "/dashboard/profile";
 
-  useLayoutEffect(() => {
-    const nav = navRef.current;
-    if (!nav) return;
-
-    const updatePill = () => {
-      const active = nav.querySelector('[aria-current="page"]');
-
-      if (!active) {
-        setPill(null);
-        return;
-      }
-
-      setPill({
-        x: active.offsetLeft,
-        y: active.offsetTop,
-        width: active.offsetWidth,
-        height: active.offsetHeight,
-      });
-    };
-
-    updatePill();
-
-    // Enable transitions after the initial position is painted.
-    const frame = requestAnimationFrame(() => {
-      setAnimated(true);
-    });
-
-    const observer = new ResizeObserver(updatePill);
-    observer.observe(nav);
-    nav.querySelectorAll("a").forEach((link) => observer.observe(link));
-
-    return () => {
-      cancelAnimationFrame(frame);
-      observer.disconnect();
-    };
-  }, [pathname]);
+  const links = [
+    { label: "Dashboard", to: dashboardPath, icon: LayoutDashboard },
+    ...(role === "admin"
+      ? adminLinks
+      : [{ label: "My Profile", to: profilePath, icon: UserRound }]),
+    ...(role === "customer"
+      ? [{ label: "Wishlist", to: "/dashboard/wishlist", icon: Heart }]
+      : []),
+  ];
 
   return (
-    <nav
-      ref={navRef}
-      aria-label="Main navigation"
-      className="relative isolate hidden items-center gap-1 rounded-full bg-slate-100 p-1 lg:flex"
-    >
-      {pill && (
-        <span
-          aria-hidden="true"
-          className={`pointer-events-none absolute left-0 top-0 rounded-full bg-green-500 shadow-sm motion-reduce:transition-none ${
-            animated
-              ? "transition-[transform,width,height] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
-              : ""
-          }`}
-          style={{
-            width: pill.width,
-            height: pill.height,
-            transform: `translate3d(${pill.x}px, ${pill.y}px, 0)`,
-          }}
-        />
-      )}
-
-      {navLinks.map(({ label, to }) => (
+    <>
+      {links.map(({ label, to, icon: Icon }) => (
         <NavLink
           key={to}
           to={to}
-          end={to === "/"}
-          className={({ isActive }) =>
-            `relative z-10 rounded-full px-5 py-2.5 text-sm font-semibold transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-500 ${
-              isActive
-                ? "text-white"
-                : "text-slate-600 hover:text-green-500 focus-visible:outline-green-500"
-            }`
-          }
+          end={to === dashboardPath}
+          onClick={onNavigate}
+          className={accountLinkClass}
         >
+          <Icon size={18} strokeWidth={1.8} aria-hidden="true" />
           {label}
         </NavLink>
       ))}
-    </nav>
+
+      <div className="my-2 border-t border-slate-200/80" />
+
+      <button
+        type="button"
+        onClick={onLogout}
+        disabled={pending}
+        className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5
+          text-left text-sm font-medium text-red-700 transition-colors
+          hover:bg-red-50 disabled:cursor-wait disabled:opacity-60
+          motion-reduce:transition-none ${focusClass}`}
+      >
+        <LogOut size={18} aria-hidden="true" />
+        {pending ? "Logging out..." : "Logout"}
+      </button>
+
+      {error && (
+        <p role="alert" className="px-3 py-2 text-sm text-red-700">
+          {error}
+        </p>
+      )}
+    </>
   );
 }
 
-const dropdownLinkClass =
-  "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:bg-green-50 hover:text-green-800 focus-visible:outline-2 focus-visible:outline-green-500";
-
 function Navbar() {
   const { currentUser, loading, logout } = useAuth();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
+  const reduceMotion = useReducedMotion();
 
   const [mobileOpen, setMobileOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
@@ -180,13 +173,10 @@ function Navbar() {
 
   const profileRef = useRef(null);
   const mobileRef = useRef(null);
+  const profileButtonRef = useRef(null);
+  const mobileButtonRef = useRef(null);
 
-  // If your auth context stores role separately, use that value here.
   const role = currentUser?.role || "customer";
-  const dashboardPath = dashboardPaths[role] || dashboardPaths.customer;
-  const profilePath =
-    role === "owner" ? "/owner-dashboard/profile" : "/dashboard/profile";
-
   const displayName =
     currentUser?.displayName || currentUser?.name || "Account";
 
@@ -200,9 +190,11 @@ function Navbar() {
     setMobileOpen(false);
     setProfileOpen(false);
     setLogoutError("");
-  }, [pathname]);
+  }, [pathname, search]);
 
   useEffect(() => {
+    if (!mobileOpen && !profileOpen) return;
+
     const handlePointerDown = (event) => {
       if (!profileRef.current?.contains(event.target)) {
         setProfileOpen(false);
@@ -213,27 +205,35 @@ function Navbar() {
     };
 
     const handleKeyDown = (event) => {
-      if (event.key === "Escape") {
-        setProfileOpen(false);
-        setMobileOpen(false);
-      }
+      if (event.key !== "Escape") return;
+      if (profileOpen) profileButtonRef.current?.focus();
+      if (mobileOpen) mobileButtonRef.current?.focus();
+      setProfileOpen(false);
+      setMobileOpen(false);
     };
 
     document.addEventListener("pointerdown", handlePointerDown);
     document.addEventListener("keydown", handleKeyDown);
-
     return () => {
       document.removeEventListener("pointerdown", handlePointerDown);
       document.removeEventListener("keydown", handleKeyDown);
     };
+  }, [mobileOpen, profileOpen]);
+
+  useEffect(() => {
+    const desktop = window.matchMedia("(min-width: 1024px)");
+    const handleBreakpoint = () => {
+      if (desktop.matches) setMobileOpen(false);
+      else setProfileOpen(false);
+    };
+    desktop.addEventListener("change", handleBreakpoint);
+    return () => desktop.removeEventListener("change", handleBreakpoint);
   }, []);
 
   const handleLogout = async () => {
     if (logoutPending) return;
-
     setLogoutPending(true);
     setLogoutError("");
-
     try {
       await logout();
       closeMenus();
@@ -244,88 +244,57 @@ function Navbar() {
     }
   };
 
-  const renderAccountLinks = () => (
-    <>
-      <NavLink
-        to={dashboardPath}
-        onClick={closeMenus}
-        className={dropdownLinkClass}
-      >
-        <LayoutDashboard size={18} />
-        Dashboard
-      </NavLink>
-
-      {role === "admin" ? (
-        adminLinks.map(({ label, to, icon: Icon }) => (
-          <NavLink
-            key={to}
-            to={to}
-            onClick={closeMenus}
-            className={dropdownLinkClass}
-          >
-            <Icon size={18} />
-            {label}
-          </NavLink>
-        ))
-      ) : (
-        <NavLink
-          to={profilePath}
-          onClick={closeMenus}
-          className={dropdownLinkClass}
-        >
-          <UserRound size={18} />
-          My Profile
-        </NavLink>
-      )}
-
-      {role === "customer" && (
-        <NavLink
-          to="/dashboard/wishlist"
-          onClick={closeMenus}
-          className={dropdownLinkClass}
-        >
-          <Heart size={18} />
-          Wishlist
-        </NavLink>
-      )}
-
-      <div className="my-1 border-t border-slate-200" />
-
-      <button
-        type="button"
-        onClick={handleLogout}
-        disabled={logoutPending}
-        className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium text-red-600 hover:bg-red-50 disabled:opacity-60"
-      >
-        <LogOut size={18} />
-        {logoutPending ? "Logging out..." : "Logout"}
-      </button>
-
-      {logoutError && (
-        <p role="alert" className="px-3 py-2 text-sm text-red-600">
-          {logoutError}
-        </p>
-      )}
-    </>
+  const accountLinks = (
+    <AccountLinks
+      role={role}
+      onNavigate={closeMenus}
+      onLogout={handleLogout}
+      pending={logoutPending}
+      error={logoutError}
+    />
   );
 
+  const panelMotion = {
+    initial: reduceMotion ? false : { opacity: 0, y: -6, scale: 0.98 },
+    animate: { opacity: 1, y: 0, scale: 1 },
+    exit: reduceMotion ? { opacity: 0 } : { opacity: 0, y: -4, scale: 0.98 },
+    transition: { duration: reduceMotion ? 0 : 0.18, ease: "easeOut" },
+  };
+
   return (
-    <header className="sticky top-0 z-50 border-b border-slate-200/80 bg-white/95 backdrop-blur-lg">
-      <div className="relative mx-auto flex min-h-18 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-        <KhelaroLogo />
+    <header className="sticky top-0 z-50 border-b border-white/70
+      bg-white/85 shadow-[0_2px_16px_rgba(15,23,42,0.04)] backdrop-blur-xl">
+      <div className="relative mx-auto flex min-h-[76px] max-w-7xl items-center
+        justify-between gap-4 px-4 sm:px-6 lg:grid
+        lg:grid-cols-[1fr_auto_1fr] lg:px-8">
+        <div className="justify-self-start">
+          <Logo />
+        </div>
 
-        <DesktopNav />
+        <DesktopNav reduceMotion={reduceMotion} />
 
-        <div className="hidden items-center gap-3 lg:flex">
+        <div className="hidden items-center justify-self-end gap-2 lg:flex">
           {!loading &&
             (currentUser ? (
-              <div ref={profileRef} className="relative">
+              <div
+                ref={profileRef}
+                className="relative"
+                onBlur={(event) => {
+                  if (!event.currentTarget.contains(event.relatedTarget)) {
+                    setProfileOpen(false);
+                  }
+                }}
+              >
                 <button
+                  ref={profileButtonRef}
                   type="button"
                   aria-expanded={profileOpen}
                   aria-controls="desktop-account-menu"
                   onClick={() => setProfileOpen((open) => !open)}
-                  className="flex items-center gap-2 rounded-full border border-slate-200 bg-white py-1.5 pl-1.5 pr-3 text-sm font-semibold text-slate-800 transition-colors hover:border-green-300"
+                  className={`flex items-center gap-2 rounded-full border
+                    border-slate-200/80 bg-white/80 py-1.5 pl-1.5 pr-3
+                    text-sm font-semibold text-slate-800 shadow-sm
+                    transition-colors hover:border-green-300 ${focusClass}`}
                 >
                   {currentUser.photoURL ? (
                     <img
@@ -335,122 +304,147 @@ function Navbar() {
                     />
                   ) : (
                     <span className="flex h-8 w-8 items-center justify-center rounded-full bg-green-100 text-green-800">
-                      <UserRound size={17} />
+                      <UserRound size={17} aria-hidden="true" />
                     </span>
                   )}
                   <span className="max-w-32 truncate">{displayName}</span>
                   <ChevronDown
                     size={16}
-                    className={`transition-transform duration-200 ${
+                    aria-hidden="true"
+                    className={`transition-transform duration-200 motion-reduce:transition-none ${
                       profileOpen ? "rotate-180" : ""
                     }`}
                   />
                 </button>
 
-                {profileOpen && (
-                  <div
-                    id="desktop-account-menu"
-                    className="absolute right-0 top-full mt-3 w-56 rounded-2xl border border-slate-200 bg-white p-2 shadow-lg"
-                  >
-                    <div className="mb-1 border-b border-slate-100 px-3 py-2">
-                      <p className="truncate text-sm font-semibold text-slate-900">
-                        {displayName}
-                      </p>
-                      <p className="text-xs capitalize text-slate-500">
-                        {role}
-                      </p>
-                    </div>
-                    {renderAccountLinks()}
-                  </div>
-                )}
+                <AnimatePresence>
+                  {profileOpen && (
+                    <motion.div
+                      {...panelMotion}
+                      id="desktop-account-menu"
+                      className="absolute right-0 top-full mt-3 w-60 origin-top-right
+                        rounded-2xl border border-white/90 bg-white/95 p-2
+                        shadow-xl shadow-slate-900/10 backdrop-blur-xl"
+                    >
+                      <div className="mb-1 border-b border-slate-100 px-3 py-2">
+                        <p className="truncate text-sm font-semibold text-slate-900">
+                          {displayName}
+                        </p>
+                        <p className="text-xs capitalize text-slate-500">{role}</p>
+                      </div>
+                      {accountLinks}
+                    </motion.div>
+                  )}
+                </AnimatePresence>
               </div>
             ) : (
               <>
                 <Link
                   to="/login"
-                  className="rounded-full px-4 py-2.5 text-sm font-semibold text-slate-700 hover:text-green-800"
+                  className={`rounded-full px-4 py-2.5 text-sm font-semibold
+                    text-slate-700 transition-colors hover:text-green-800 ${focusClass}`}
                 >
                   Login
                 </Link>
-                <Link
-                  to="/register"
-                  className="rounded-full bg-green-500 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-green-600"
-                >
+                <Link to="/register" className={primaryButtonClass}>
                   Register
                 </Link>
               </>
             ))}
         </div>
 
-        <div ref={mobileRef} className="lg:hidden">
+        <div
+          ref={mobileRef}
+          className="lg:hidden"
+          onBlur={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget)) {
+              setMobileOpen(false);
+            }
+          }}
+        >
           <button
+            ref={mobileButtonRef}
             type="button"
             aria-label={mobileOpen ? "Close navigation" : "Open navigation"}
             aria-expanded={mobileOpen}
             aria-controls="mobile-navigation"
             onClick={() => setMobileOpen((open) => !open)}
-            className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 text-slate-800 hover:bg-slate-50"
+            className={`flex h-11 w-11 items-center justify-center rounded-2xl
+              border border-slate-200 bg-white/80 text-slate-800 shadow-sm
+              transition-colors hover:bg-green-50 ${focusClass}`}
           >
             {mobileOpen ? <X size={22} /> : <Menu size={22} />}
           </button>
 
-          {mobileOpen && (
-            <nav
-              id="mobile-navigation"
-              aria-label="Mobile navigation"
-              className="absolute left-4 right-4 top-full mt-2 max-h-[75vh] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-3 shadow-lg sm:left-6 sm:right-6"
-            >
-              <div className="flex flex-col gap-1">
-                {navLinks.map(({ label, to }) => (
-                  <NavLink
-                    key={to}
-                    to={to}
-                    end={to === "/"}
-                    onClick={closeMenus}
-                    className={({ isActive }) =>
-                      `rounded-xl px-4 py-3 text-sm font-semibold transition-colors ${
-                        isActive
-                          ? "bg-green-500 text-white"
-                          : "text-slate-700 hover:bg-green-50"
-                      }`
-                    }
-                  >
-                    {label}
-                  </NavLink>
-                ))}
-              </div>
-
-              {!loading && (
-                <div className="mt-3 border-t border-slate-200 pt-3">
-                  {currentUser ? (
-                    <>
-                      <p className="px-3 pb-2 text-sm font-semibold text-slate-900">
-                        {displayName}
-                      </p>
-                      {renderAccountLinks()}
-                    </>
-                  ) : (
-                    <div className="flex gap-2">
-                      <Link
-                        to="/login"
-                        onClick={closeMenus}
-                        className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-semibold text-slate-700"
-                      >
-                        <LogIn size={16} /> Login
-                      </Link>
-                      <Link
-                        to="/register"
-                        onClick={closeMenus}
-                        className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-green-500 px-3 py-2.5 text-sm font-semibold text-white"
-                      >
-                        <UserPlus size={16} /> Register
-                      </Link>
-                    </div>
-                  )}
+          <AnimatePresence>
+            {mobileOpen && (
+              <motion.nav
+                {...panelMotion}
+                id="mobile-navigation"
+                aria-label="Mobile navigation"
+                className="absolute left-4 right-4 top-full mt-2 max-h-[75vh]
+                  origin-top overflow-y-auto rounded-2xl border border-white/90
+                  bg-white/95 p-3 shadow-xl shadow-slate-900/10 backdrop-blur-xl
+                  sm:left-6 sm:right-6"
+              >
+                <div className="flex flex-col gap-1">
+                  {navLinks.map(({ label, to }) => (
+                    <NavLink
+                      key={to}
+                      to={to}
+                      end={to === "/"}
+                      onClick={closeMenus}
+                      className={({ isActive }) =>
+                        `rounded-xl px-4 py-3 text-sm font-semibold
+                         transition-colors motion-reduce:transition-none ${focusClass} ${
+                           isActive
+                             ? "bg-[#166534] text-white"
+                             : "text-slate-700 hover:bg-green-50"
+                         }`
+                      }
+                    >
+                      {label}
+                    </NavLink>
+                  ))}
                 </div>
-              )}
-            </nav>
-          )}
+
+                {!loading && (
+                  <div className="mt-3 border-t border-slate-200 pt-3">
+                    {currentUser ? (
+                      <>
+                        <div className="px-3 pb-2">
+                          <p className="truncate text-sm font-semibold text-slate-900">
+                            {displayName}
+                          </p>
+                          <p className="text-xs capitalize text-slate-500">{role}</p>
+                        </div>
+                        {accountLinks}
+                      </>
+                    ) : (
+                      <div className="flex gap-2">
+                        <Link
+                          to="/login"
+                          onClick={closeMenus}
+                          className={`flex flex-1 items-center justify-center rounded-full
+                            border border-slate-200 px-3 py-3 text-sm font-semibold
+                            text-slate-700 ${focusClass}`}
+                        >
+                          Login
+                        </Link>
+                        <Link
+                          to="/register"
+                          onClick={closeMenus}
+                          className={`flex-1 ${primaryButtonClass}`}
+                        >
+                          Register
+                        </Link>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </motion.nav>
+            )}
+          </AnimatePresence>
         </div>
       </div>
     </header>

@@ -1,30 +1,40 @@
-
 import { Trophy } from "lucide-react";
 
 const Logo = ({ light = false }) => {
   return (
-    <div className="flex items-center gap-2.5">
-      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-green-600 text-white shadow-sm shadow-green-600/20">
-        <Trophy size={22} strokeWidth={2.3} />
-      </div>
+    <span className="inline-flex shrink-0 items-center gap-3">
+      {/* Brand icon */}
+      <span
+        aria-hidden="true"
+        className={`flex h-11 w-11 shrink-0 items-center justify-center
+          rounded-2xl ${
+            light
+              ? "bg-green-400 text-[#0B2E1B]"
+              : "bg-green-600 text-white"
+          }`}
+      >
+        <Trophy className="h-6 w-6" strokeWidth={2.2} />
+      </span>
 
-      <div className="leading-none">
+      {/* Brand identity */}
+      <span className="flex flex-col gap-1.5">
         <span
-          className={`block text-[21px] font-extrabold tracking-tight ${
-            light ? "text-white" : "text-gray-950"
+          className={`text-[26px] font-extrabold leading-none tracking-tight ${
+            light ? "text-white" : "text-[#0B2E1B]"
           }`}
         >
           Khelaro
         </span>
+
         <span
-          className={`mt-1 block text-[9px] font-semibold uppercase tracking-[0.19em] ${
-            light ? "text-gray-300" : "text-gray-400"
+          className={`text-[10px] font-semibold uppercase leading-none tracking-[0.14em] ${
+            light ? "text-green-100" : "text-gray-600"
           }`}
         >
           Play. Book. Enjoy.
         </span>
-      </div>
-    </div>
+      </span>
+    </span>
   );
 };
 

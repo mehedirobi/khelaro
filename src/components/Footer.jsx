@@ -1,17 +1,10 @@
-
 import { Link } from "react-router-dom";
 import {
-  MapPin,
-  Mail,
-  Phone,
-  ArrowUpRight,
   ArrowRight,
+  Mail,
+  MapPin,
+  Phone,
 } from "lucide-react";
-import {
-  FaFacebookF,
-  FaInstagram,
-  FaLinkedinIn,
-} from "react-icons/fa";
 import Logo from "./Logo";
 
 const platformLinks = [
@@ -28,193 +21,150 @@ const supportLinks = [
   { name: "Refund Policy", path: "/refund" },
 ];
 
-const socialLinks = [
-  {
-    name: "Facebook",
-    href: "#",
-    icon: FaFacebookF,
-    color: "text-blue-600",
-    hover: "hover:bg-blue-50",
-  },
-  {
-    name: "Instagram",
-    href: "#",
-    icon: FaInstagram,
-    color: "text-pink-600",
-    hover: "hover:bg-pink-50",
-  },
-  {
-    name: "LinkedIn",
-    href: "#",
-    icon: FaLinkedinIn,
-    color: "text-sky-600",
-    hover: "hover:bg-sky-50",
-  },
-];
-
 const contactInfo = [
   {
     icon: MapPin,
     label: "Dhaka, Bangladesh",
-    color: "text-emerald-600",
   },
   {
     icon: Mail,
     label: "support@khelaro.com",
     href: "mailto:support@khelaro.com",
-    color: "text-blue-600",
   },
   {
     icon: Phone,
     label: "+880 1336 458100",
     href: "tel:+8801336458100",
-    color: "text-violet-600",
   },
 ];
 
-const FooterLink = ({ link }) => (
-  <li>
-    <Link
-      to={link.path}
-      className="group inline-flex items-center gap-1 text-[13px] text-gray-500 transition-colors duration-200 hover:text-emerald-700"
-    >
-      {link.name}
-      <ArrowUpRight
-        size={12}
-        className="opacity-0 transition-all duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:opacity-100"
-      />
-    </Link>
-  </li>
-);
+const focusClass =
+  "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-green-400";
 
-const Footer = () => {
-  const currentYear = new Date().getFullYear();
+const linkClass = `inline-block rounded-sm text-sm leading-6
+  text-[#C4D5CB] transition-colors duration-200
+  hover:text-white motion-reduce:transition-none ${focusClass}`;
 
+const headingClass =
+  "text-base font-semibold tracking-tight text-white";
+
+function FooterLinks({ title, links }) {
   return (
-    <footer className="border-t border-gray-800 bg-gray-950">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+    <nav aria-label={`Footer ${title}`}>
+      <h2 className={headingClass}>{title}</h2>
 
-        {/* Main Footer */}
-        <div className="grid grid-cols-2 gap-x-6 gap-y-9 py-10 md:grid-cols-4 md:gap-10 lg:py-12">
+      <ul className="mt-5 space-y-3">
+        {links.map(({ name, path }) => (
+          <li key={path}>
+            <Link to={path} className={linkClass}>
+              {name}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
 
+function FooterContact() {
+  return (
+    <section aria-labelledby="footer-contact-heading">
+      <h2 id="footer-contact-heading" className={headingClass}>
+        Get in touch
+      </h2>
+
+      <ul className="mt-5 space-y-3">
+        {contactInfo.map(({ icon: Icon, label, href }) => (
+          <li key={label} className="flex items-center gap-3">
+            <span
+              aria-hidden="true"
+              className="flex h-9 w-9 shrink-0 items-center justify-center
+                rounded-xl border border-white/10 bg-white/5 text-green-300"
+            >
+              <Icon size={17} strokeWidth={1.8} />
+            </span>
+
+            {href ? (
+              <a href={href} className={`${linkClass} break-words`}>
+                {label}
+              </a>
+            ) : (
+              <span className="text-sm leading-6 text-[#C4D5CB]">
+                {label}
+              </span>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+export default function Footer() {
+  return (
+    <footer className="border-t border-white/10 bg-[#102B20] text-white">
+      <div className="mx-auto max-w-7xl px-5 sm:px-6 lg:px-8">
+        <div
+          className="grid grid-cols-1 gap-x-8 gap-y-10 py-12
+            min-[480px]:grid-cols-2
+            lg:grid-cols-[1.5fr_0.8fr_1fr_1.2fr] lg:py-16"
+        >
           {/* Brand */}
-          <div className="col-span-2 md:col-span-1">
+          <div className="min-[480px]:col-span-2 lg:col-span-1">
             <Link
               to="/"
               aria-label="Khelaro home"
-              className="inline-flex items-center gap-2.5"
+              className={`inline-flex rounded-xl ${focusClass}`}
             >
               <Logo light />
             </Link>
 
-            <p className="mt-3 max-w-[260px] text-[13px] leading-6 text-gray-300">
-              Discover and book sports turfs around Dhaka.
-              Find your game and get ready to play.
+            <p className="mt-5 max-w-sm text-sm leading-7 text-[#C4D5CB]">
+              Discover and book sports turfs across Dhaka. Find a venue
+              that fits your team and your schedule.
             </p>
 
             <Link
               to="/turfs"
-              className="group mt-4 inline-flex items-center gap-1.5 text-[13px] font-semibold text-emerald-300 transition-colors hover:text-white"
+              className={`group mt-5 inline-flex min-h-11 items-center gap-2
+                rounded-full bg-green-400 px-5 py-2.5 text-sm font-semibold
+                text-[#102B20] transition-colors duration-200
+                hover:bg-green-300 motion-reduce:transition-none ${focusClass}`}
             >
               Explore turfs
+
               <ArrowRight
-                size={14}
-                className="transition-transform duration-200 group-hover:translate-x-1"
+                size={16}
+                aria-hidden="true"
+                className="transition-transform duration-200 ease-out
+                  group-hover:translate-x-1 group-focus-visible:translate-x-1
+                  motion-reduce:transform-none motion-reduce:transition-none"
               />
             </Link>
-
-            {/* Social Links */}
-            <div className="mt-5 flex items-center gap-2">
-              {socialLinks.map((social) => {
-                const Icon = social.icon;
-
-                return (
-                  <a
-                    key={social.name}
-                    href={social.href}
-                    aria-label={social.name}
-                    className={`flex h-8 w-8 items-center justify-center rounded-lg bg-gray-800 ${social.color} ${social.hover} transition-colors duration-200`}
-                  >
-                    <Icon size={14} />
-                  </a>
-                );
-              })}
-            </div>
           </div>
 
-          {/* Platform */}
-          <div>
-            <h3 className="text-[13px] font-bold text-white">
-              Platform
-            </h3>
+          <FooterLinks title="Platform" links={platformLinks} />
+          <FooterLinks title="Support" links={supportLinks} />
 
-            <ul className="mt-4 space-y-3">
-              {platformLinks.map((link) => (
-                <FooterLink key={link.name} link={link} />
-              ))}
-            </ul>
-          </div>
-
-          {/* Support */}
-          <div>
-            <h3 className="text-[13px] font-bold text-white">
-              Support
-            </h3>
-
-            <ul className="mt-4 space-y-3">
-              {supportLinks.map((link) => (
-                <FooterLink key={link.name} link={link} />
-              ))}
-            </ul>
-          </div>
-
-          {/* Contact */}
-          <div>
-            <h3 className="text-[13px] font-bold text-white">
-              Get in Touch
-            </h3>
-
-            <ul className="mt-4 space-y-3">
-              {contactInfo.map((item) => {
-                const Icon = item.icon;
-
-                const content = (
-                  <span className="flex items-center gap-2.5 text-[13px] text-gray-300 transition-colors hover:text-white">
-                    <Icon
-                      size={16}
-                      className={`shrink-0 ${item.color}`}
-                    />
-                    <span className="break-all">{item.label}</span>
-                  </span>
-                );
-
-                return (
-                  <li key={item.label}>
-                    {item.href ? (
-                      <a href={item.href}>{content}</a>
-                    ) : (
-                      content
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
+          <div className="min-[480px]:col-span-2 lg:col-span-1">
+            <FooterContact />
           </div>
         </div>
 
-        {/* Footer Bottom */}
-        <div className="flex flex-col gap-3 border-t border-gray-800 py-5 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-xs text-gray-400">
-            © {currentYear} Khelaro. All rights reserved.
+        {/* Bottom bar */}
+        <div
+          className="flex flex-col gap-2 border-t border-white/15 py-5
+            sm:flex-row sm:items-center sm:justify-between"
+        >
+          <p className="text-xs leading-5 text-[#C4D5CB]">
+            © {new Date().getFullYear()} Khelaro. All rights reserved.
           </p>
 
-          <p className="text-xs text-gray-400">
+          <p className="text-xs leading-5 text-[#C4D5CB]">
             Built for players. Made for the game.
           </p>
         </div>
       </div>
     </footer>
   );
-};
-
-export default Footer;
+}
