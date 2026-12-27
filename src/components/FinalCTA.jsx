@@ -1,99 +1,75 @@
-
 import { Link } from "react-router-dom";
-import {
-  ArrowRight,
-  Search,
-  MapPin,
-  CheckCircle2,
-} from "lucide-react";
+import { ArrowRight, MapPin, CalendarDays, CheckCircle2 } from "lucide-react";
 
 const benefits = [
-  "Verified turf listings",
-  "Easy booking process",
-  "Flexible playing slots",
+  { icon: MapPin, label: "Verified turf listings" },
+  { icon: CheckCircle2, label: "Easy booking" },
+  { icon: CalendarDays, label: "Flexible time slots" },
 ];
 
 const FinalCTA = () => {
   return (
     <section
       aria-labelledby="final-cta-heading"
-      className="relative overflow-hidden bg-gray-50 px-4 py-16 sm:px-6 sm:py-20 lg:px-8 lg:py-24"
+      className="bg-white py-14 sm:py-20 lg:py-24"
     >
-      <div className="mx-auto max-w-6xl">
-        <div className="relative isolate overflow-hidden rounded-3xl border border-emerald-100 bg-white px-6 py-14 text-center shadow-sm shadow-emerald-950/[0.03] sm:px-10 sm:py-16 lg:px-16 lg:py-20">
-          {/* Background decoration */}
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="relative isolate overflow-hidden rounded-[28px] border border-emerald-100 bg-[#f3f8f4]">
+          {/* Decorative background */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute -right-24 -top-28 -z-10 h-80 w-80 rounded-full bg-emerald-100/70 blur-3xl"
+            className="pointer-events-none absolute -right-24 -top-32 -z-10 h-80 w-80 rounded-full bg-emerald-200/40 blur-3xl"
           />
 
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -bottom-32 -left-24 -z-10 h-72 w-72 rounded-full bg-green-100/60 blur-3xl"
-          />
+          <div className="px-6 py-10 sm:px-10 sm:py-14 lg:px-14 lg:py-16">
+            <div className="flex flex-col items-start gap-7 lg:flex-row lg:items-end lg:justify-between lg:gap-12">
+              <div className="max-w-2xl">
+                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-emerald-800">
+                  Your next game
+                </p>
 
-          <div className="mx-auto max-w-2xl">
-            {/* Icon */}
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-emerald-100 bg-emerald-50 text-emerald-600">
-              <Search size={24} strokeWidth={2} />
-            </div>
-
-            {/* Badge */}
-            <div className="mt-5 inline-flex items-center gap-2 rounded-full border border-emerald-100 bg-emerald-50 px-3.5 py-1.5 text-xs font-semibold text-emerald-700">
-              <MapPin size={14} />
-              Your next game starts here
-            </div>
-
-            {/* Heading */}
-            <h2
-              id="final-cta-heading"
-              className="mt-6 text-3xl font-extrabold tracking-tight text-gray-900 sm:text-4xl lg:text-5xl"
-            >
-              Ready for your{" "}
-              <span className="text-emerald-600">next game?</span>
-            </h2>
-
-            {/* Description */}
-            <p className="mx-auto mt-4 max-w-xl text-sm leading-7 text-gray-600 sm:text-base">
-              Discover nearby turfs, explore playing options, and book
-              your preferred slot. Your next game is just a few clicks away.
-            </p>
-
-            {/* Benefits */}
-            <ul className="mt-7 flex flex-wrap justify-center gap-x-6 gap-y-3">
-              {benefits.map((benefit) => (
-                <li
-                  key={benefit}
-                  className="flex items-center gap-2 text-xs font-medium text-gray-600 sm:text-sm"
+                <h2
+                  id="final-cta-heading"
+                  className="mt-3 text-4xl font-bold leading-[1.08] tracking-[-0.045em] text-slate-950 sm:text-5xl lg:text-6xl"
                 >
-                  <CheckCircle2
-                    size={16}
-                    className="shrink-0 text-emerald-600"
+                  Ready to play?
+                </h2>
+
+                <p className="mt-4 max-w-xl text-base leading-7 text-slate-600 sm:text-lg sm:leading-8">
+                  Find a nearby turf, check available slots, and book a time
+                  that works for your team.
+                </p>
+              </div>
+
+              <Link
+                to="/turfs"
+                className="group inline-flex min-h-12 w-full shrink-0 items-center justify-center gap-3 rounded-full bg-emerald-800 px-7 py-3.5 text-base font-semibold text-white transition-colors duration-300 ease-out hover:bg-emerald-900 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-700 motion-reduce:transition-none sm:w-auto"
+              >
+                Find a turf
+                <ArrowRight
+                  aria-hidden="true"
+                  size={19}
+                  className="transition-transform duration-300 ease-out group-hover:translate-x-1 motion-reduce:transform-none motion-reduce:transition-none"
+                />
+              </Link>
+            </div>
+
+            <ul className="mt-8 flex flex-col gap-3 border-t border-emerald-900/10 pt-6 sm:mt-10 sm:flex-row sm:flex-wrap sm:gap-x-8 sm:gap-y-4">
+              {benefits.map(({ icon: Icon, label }) => (
+                <li
+                  key={label}
+                  className="flex items-center gap-2.5 text-sm font-medium text-slate-700"
+                >
+                  <Icon
                     aria-hidden="true"
+                    size={18}
+                    strokeWidth={1.8}
+                    className="shrink-0 text-emerald-700"
                   />
-                  {benefit}
+                  {label}
                 </li>
               ))}
             </ul>
-
-            {/* CTA */}
-            <Link
-              to="/turfs"
-              className="group mt-9 inline-flex min-h-12 items-center justify-center gap-2.5 rounded-xl bg-emerald-600 px-7 py-3.5 text-sm font-bold text-white shadow-md shadow-emerald-600/15 transition-all duration-200 hover:-translate-y-0.5 hover:bg-emerald-700 hover:shadow-lg hover:shadow-emerald-600/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2"
-            >
-              Find a Turf
-
-              <ArrowRight
-                size={17}
-                strokeWidth={2.2}
-                className="transition-transform duration-200 group-hover:translate-x-1"
-                aria-hidden="true"
-              />
-            </Link>
-
-            <p className="mt-4 text-xs text-gray-400">
-              Find your ground. Book your game. Play more.
-            </p>
           </div>
         </div>
       </div>

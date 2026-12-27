@@ -3,7 +3,6 @@ import {
   Clock3,
   CreditCard,
   Headphones,
-  ArrowUpRight,
 } from "lucide-react";
 
 const features = [
@@ -35,153 +34,160 @@ const features = [
 
 const WhyKhelaro = () => {
   return (
-    <section className="relative overflow-hidden bg-gray-50 py-20 sm:py-24 lg:py-28">
-      {/* Background decoration */}
+    <section
+      aria-labelledby="why-khelaro-title"
+      className="relative isolate overflow-hidden bg-[#f7f9f6] py-16 sm:py-20 lg:py-24"
+    >
+      {/* Static background decoration */}
       <div
-        className="pointer-events-none absolute -left-40 top-0 h-96 w-96 rounded-full bg-green-100/50 blur-3xl"
         aria-hidden="true"
+        className="pointer-events-none absolute -left-40 top-0 -z-10 h-80 w-80 rounded-full bg-emerald-200/25 blur-3xl"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -bottom-32 -right-32 -z-10 h-80 w-80 rounded-full bg-lime-100/60 blur-3xl"
       />
 
-      <div
-        className="pointer-events-none absolute -right-40 bottom-0 h-96 w-96 rounded-full bg-emerald-100/40 blur-3xl"
-        aria-hidden="true"
-      />
-
-      <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="grid gap-12 lg:grid-cols-[0.85fr_1.15fr] lg:items-center lg:gap-16">
-          {/* Left Content */}
-          <div className="max-w-xl">
-            {/* Eyebrow */}
-            <div className="mb-4 inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-green-600">
-              <span className="h-1.5 w-1.5 rounded-full bg-green-600" />
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="grid gap-10 lg:grid-cols-[0.85fr_1.15fr] lg:items-center lg:gap-12 xl:gap-16">
+          {/* Section introduction */}
+          <header className="max-w-xl">
+            <span className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-white px-4 py-1.5 text-xs font-semibold tracking-wide text-emerald-800">
+              <span
+                aria-hidden="true"
+                className="h-1.5 w-1.5 rounded-full bg-emerald-600"
+              />
               Why Khelaro
-            </div>
+            </span>
 
-            {/* Heading */}
-            <h2 className="text-3xl font-extrabold tracking-[-0.025em] text-gray-950 sm:text-4xl lg:text-[42px] lg:leading-[1.15]">
-              Everything you need to get on the field.
+            <h2
+              id="why-khelaro-title"
+              className="mt-5 text-3xl font-bold leading-[1.12] tracking-[-0.04em] text-slate-950 sm:text-4xl lg:text-[42px]"
+            >
+              Everything you need to{" "}
+              <span className="text-emerald-700">get on the field.</span>
             </h2>
 
-            {/* Description */}
-            <p className="mt-5 max-w-lg text-sm leading-7 text-gray-500 sm:text-base">
+            <p className="mt-4 max-w-lg text-sm leading-7 text-slate-600 sm:text-base">
               Khelaro makes turf discovery and booking simpler for
               players while helping turf owners manage their venues
               more efficiently.
             </p>
 
-            {/* Mini trust block */}
-            <div className="mt-8 flex items-center gap-3">
-              <div className="flex -space-x-2">
-                <div className="flex h-9 w-9 items-center justify-center rounded-full border-2 border-gray-50 bg-green-100 text-xs font-bold text-green-700">
-                  K
-                </div>
-
-                <div className="flex h-9 w-9 items-center justify-center rounded-full border-2 border-gray-50 bg-gray-200 text-xs font-bold text-gray-600">
-                  +
-                </div>
-
-                <div className="flex h-9 w-9 items-center justify-center rounded-full border-2 border-gray-50 bg-green-600 text-xs font-bold text-white">
-                  ✓
-                </div>
-              </div>
-
+            <div className="mt-7 flex items-center gap-3 border-l-2 border-emerald-500 pl-4">
               <div>
-                <p className="text-sm font-semibold text-gray-900">
+                <p className="text-sm font-semibold text-slate-900">
                   Built around your game
                 </p>
-
-                <p className="mt-0.5 text-xs text-gray-500">
-                  Simple booking. Better experience.
+                <p className="mt-1 text-sm text-slate-600">
+                  Less time booking, more time playing.
                 </p>
               </div>
             </div>
-          </div>
+          </header>
 
-          {/* Features */}
-          <div className="grid gap-4 sm:grid-cols-2">
-            {features.map((feature, index) => {
-              const Icon = feature.icon;
-
-              return (
-                <div
-                  key={feature.title}
-                  className="why-card group relative overflow-hidden rounded-2xl border border-gray-200 bg-white p-6 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-green-200 hover:shadow-xl hover:shadow-gray-900/[0.06]"
-                  style={{
-                    animationDelay: `${index * 80}ms`,
-                  }}
+          {/* Feature cards */}
+          <ul className="grid gap-4 sm:grid-cols-2 lg:gap-5">
+            {features.map(({ icon: Icon, title, description }) => (
+              <li key={title} className="min-w-0">
+                <article
+                  className="
+                    group relative isolate h-full rounded-3xl
+                    border border-slate-200 bg-white p-6
+                    shadow-[0_2px_8px_rgba(15,23,42,0.04)]
+                    transition-transform duration-[700ms]
+                    ease-[cubic-bezier(0.25,0.1,0.25,1)]
+                    motion-safe:hover:[transform:translateY(-4px)]
+                    motion-reduce:transition-none
+                    sm:p-6 xl:p-7
+                  "
                 >
-                  {/* Hover glow */}
-                  <div
-                    className="pointer-events-none absolute -right-10 -top-10 h-24 w-24 rounded-full bg-green-100/0 blur-2xl transition-all duration-500 group-hover:bg-green-100/80"
+                  {/* Fixed shadow fades in on hover */}
+                  <span
                     aria-hidden="true"
+                    className="
+                      pointer-events-none absolute inset-0 -z-10
+                      rounded-3xl opacity-0
+                      shadow-[0_12px_28px_rgba(15,23,42,0.10)]
+                      transition-opacity duration-[700ms] ease-in-out
+                      group-hover:opacity-100 motion-reduce:transition-none
+                    "
                   />
 
-                  <div className="relative">
-                    {/* Icon */}
-                    <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-green-50 text-green-600 transition-all duration-300 group-hover:scale-105 group-hover:bg-green-600 group-hover:text-white group-hover:shadow-lg group-hover:shadow-green-600/20">
+                  {/* Clip the highlight, not the outer shadow */}
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 -z-10 overflow-hidden rounded-3xl"
+                  >
+                    <span
+                      className="
+                        absolute inset-0 bg-emerald-50/60 opacity-0
+                        transition-opacity duration-[700ms] ease-in-out
+                        group-hover:opacity-100 motion-reduce:transition-none
+                      "
+                    />
+                  </span>
+
+                  <div className="relative flex h-full flex-col items-start">
+                    <span
+                      className="
+                        relative isolate flex h-14 w-14 items-center
+                        justify-center overflow-hidden rounded-2xl
+                        bg-emerald-50 text-emerald-700
+                        transition-colors duration-[700ms] ease-in-out
+                        group-hover:text-white motion-reduce:transition-none
+                      "
+                    >
+                      <span
+                        aria-hidden="true"
+                        className="
+                          absolute inset-0 -z-10 bg-emerald-700 opacity-0
+                          transition-opacity duration-[700ms] ease-in-out
+                          group-hover:opacity-100 motion-reduce:transition-none
+                        "
+                      />
                       <Icon
-                        size={21}
-                        strokeWidth={1.9}
-                        className="transition-transform duration-300 group-hover:scale-105"
+                        aria-hidden="true"
+                        size={25}
+                        strokeWidth={1.8}
+                        className="
+                          transition-transform duration-[700ms] ease-in-out
+                          motion-safe:group-hover:[transform:scale(1.08)]
+                          motion-reduce:transition-none
+                        "
                       />
-                    </div>
+                    </span>
 
-                    {/* Content */}
-                    <div className="mt-5 flex items-start justify-between gap-3">
-                      <h3 className="font-bold tracking-tight text-gray-900">
-                        {feature.title}
-                      </h3>
-
-                      <ArrowUpRight
-                        size={16}
-                        className="mt-0.5 shrink-0 text-gray-300 transition-all duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-green-600"
-                      />
-                    </div>
-
-                    <p className="mt-2 text-sm leading-6 text-gray-500">
-                      {feature.description}
+                    <h3 className="mt-5 text-lg font-bold leading-snug tracking-tight text-slate-950">
+                      {title}
+                    </h3>
+                    <p className="mt-2 text-sm leading-6 text-slate-600">
+                      {description}
                     </p>
 
-                    {/* Bottom indicator */}
-                    <div className="mt-5 h-0.5 w-7 origin-left scale-x-0 rounded-full bg-green-500 transition-transform duration-300 group-hover:scale-x-100" />
+                    <span
+                      aria-hidden="true"
+                      className="
+                        mt-auto block w-full pt-5
+                      "
+                    >
+                      <span
+                        className="
+                          block h-0.5 w-9 origin-left rounded-full
+                          bg-emerald-500 [transform:scaleX(0)]
+                          transition-transform duration-[700ms] ease-in-out
+                          motion-safe:group-hover:[transform:scaleX(1)]
+                          motion-reduce:transition-none
+                        "
+                      />
+                    </span>
                   </div>
-                </div>
-              );
-            })}
-          </div>
+                </article>
+              </li>
+            ))}
+          </ul>
         </div>
       </div>
-
-      {/* Entrance animation */}
-      <style>{`
-        .why-card {
-          animation: whyCardFadeUp 500ms ease-out both;
-        }
-
-        @keyframes whyCardFadeUp {
-          from {
-            opacity: 0;
-            transform: translateY(12px);
-          }
-
-          to {
-            opacity: 1;
-            transform: translateY(0);
-          }
-        }
-
-        @media (prefers-reduced-motion: reduce) {
-          .why-card {
-            animation: none;
-          }
-
-          *,
-          *::before,
-          *::after {
-            transition-duration: 0.01ms !important;
-          }
-        }
-      `}</style>
     </section>
   );
 };
