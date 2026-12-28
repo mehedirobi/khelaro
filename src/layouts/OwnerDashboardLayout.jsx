@@ -17,6 +17,7 @@ import {
   X,
   ChevronRight,
   ShieldCheck,
+  ArrowUpRight,
 } from "lucide-react";
 
 import {
@@ -69,6 +70,25 @@ const navItems = [
 
 const ease = [0.22, 1, 0.36, 1];
 
+const homeButtonClass =
+  "group inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-bold text-slate-700 shadow-sm transition-all duration-200 hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700 hover:shadow-md active:scale-[0.97] sm:px-4";
+
+const HomeButton = ({ onClick }) => (
+  <Link
+    to="/"
+    onClick={onClick}
+    aria-label="Back to home page"
+    className={homeButtonClass}
+  >
+    <span>Back to Home</span>
+
+    <ArrowUpRight
+      size={16}
+      className="transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+    />
+  </Link>
+);
+
 const SidebarContent = ({
   currentUser,
   displayName,
@@ -80,8 +100,9 @@ const SidebarContent = ({
 }) => {
   return (
     <div className="flex min-h-full flex-col bg-white">
+
       {/* Brand */}
-      <div className="sticky top-0 z-20 flex h-[76px] shrink-0 items-center justify-between border-b border-slate-100 bg-white/95 px-5 backdrop-blur-xl sm:px-6">
+      <div className="relative z-10 flex h-[76px] shrink-0 items-center justify-between border-b border-slate-100 bg-white px-5 sm:px-6">
         <Link
           to="/"
           onClick={onNavigate}
@@ -148,7 +169,10 @@ const SidebarContent = ({
 
         <div className="mt-3 flex items-center gap-2 px-1">
           <span className="relative flex h-2 w-2">
-            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-50" />
+            {!reducedMotion && (
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-50" />
+            )}
+
             <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
           </span>
 
@@ -323,7 +347,7 @@ const OwnerDashboardLayout = () => {
 
     const handleKeyDown = (event) => {
       if (event.key === "Escape") {
-        closeSidebar();
+        setSidebarOpen(false);
       }
     };
 
@@ -383,6 +407,7 @@ const OwnerDashboardLayout = () => {
 
   return (
     <div className="min-h-screen bg-[#f8fafc]">
+
       {/* Desktop Sidebar */}
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-[270px] overflow-y-auto overscroll-contain border-r border-slate-200/80 bg-white [scrollbar-gutter:stable] [scrollbar-width:thin] [scrollbar-color:#cbd5e1_transparent] lg:block">
         <SidebarContent {...sidebarProps} />
@@ -390,6 +415,7 @@ const OwnerDashboardLayout = () => {
 
       {/* Mobile Header */}
       <header className="sticky top-0 z-30 flex h-[68px] items-center justify-between border-b border-slate-200/80 bg-white/90 px-4 shadow-sm shadow-slate-900/[0.02] backdrop-blur-xl lg:hidden">
+
         <Link to="/" className="flex items-center gap-2.5">
           <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-600 text-lg font-extrabold text-white shadow-md shadow-emerald-600/20">
             K
@@ -407,15 +433,7 @@ const OwnerDashboardLayout = () => {
         </Link>
 
         <div className="flex items-center gap-2">
-          <div className="hidden text-right sm:block">
-            <p className="max-w-32 truncate text-xs font-bold text-slate-800">
-              {displayName}
-            </p>
-
-            <p className="text-[10px] text-slate-400">
-              {activePage}
-            </p>
-          </div>
+          <HomeButton />
 
           <button
             type="button"
@@ -467,8 +485,10 @@ const OwnerDashboardLayout = () => {
 
       {/* Main Content */}
       <main className="min-h-screen lg:ml-[270px]">
+
         {/* Desktop Topbar */}
         <header className="sticky top-0 z-20 hidden h-[68px] items-center justify-between border-b border-slate-200/80 bg-white/85 px-6 backdrop-blur-xl xl:px-8 lg:flex">
+
           <div>
             <p className="text-sm font-bold text-slate-800">
               {activePage}
@@ -480,6 +500,11 @@ const OwnerDashboardLayout = () => {
           </div>
 
           <div className="flex items-center gap-3">
+
+            <HomeButton />
+
+            <div className="h-8 w-px bg-slate-200" />
+
             <div className="text-right">
               <p className="text-xs font-bold text-slate-800">
                 {displayName}
