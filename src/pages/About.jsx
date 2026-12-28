@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { motion, useReducedMotion } from "motion/react";
+import ScrollReveal from "../components/ScrollReveal";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -68,26 +69,6 @@ const container = "mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-10";
 const sectionSpace = "py-16 sm:py-20 lg:py-28";
 const focusStyle =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-4";
-
-const Reveal = ({ children, className = "", delay = 0 }) => {
-  const reduceMotion = useReducedMotion();
-
-  return (
-    <motion.div
-      className={className}
-      initial={reduceMotion ? false : { opacity: 0, y: 22 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.12 }}
-      transition={{
-        duration: 0.55,
-        delay: reduceMotion ? 0 : delay,
-        ease: [0.22, 1, 0.36, 1],
-      }}
-    >
-      {children}
-    </motion.div>
-  );
-};
 
 const SectionLabel = ({ children, light = false }) => (
   <p
@@ -206,7 +187,7 @@ const About = () => {
         <div
           className={`${container} grid items-center gap-10 py-14 sm:py-20 lg:grid-cols-[1.1fr_0.9fr] lg:gap-12 lg:py-24`}
         >
-          <Reveal>
+          <ScrollReveal>
             <div className="max-w-2xl">
               <span className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-white/80 px-4 py-2 text-xs font-semibold text-emerald-800">
                 <Sparkles size={15} aria-hidden="true" />
@@ -238,7 +219,7 @@ const About = () => {
                 </Link>
               </div>
             </div>
-          </Reveal>
+          </ScrollReveal>
 
           <BookingPreview />
         </div>
@@ -247,7 +228,7 @@ const About = () => {
       {/* Mission */}
       <section className={`${container} ${sectionSpace}`}>
         <div className="grid items-start gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16">
-          <Reveal>
+          <ScrollReveal>
             <SectionLabel>Our mission</SectionLabel>
 
             <h2 className="mt-4 text-3xl font-bold leading-[1.15] tracking-[-0.04em] text-slate-950 sm:text-4xl lg:text-5xl">
@@ -268,14 +249,14 @@ const About = () => {
               a reliable, easy-to-use platform that makes booking
               and managing games more convenient.
             </p>
-          </Reveal>
+          </ScrollReveal>
 
           <div className="grid gap-4 sm:grid-cols-2">
             {audiences.map((item, index) => {
               const Icon = item.icon;
 
               return (
-                <Reveal
+                <ScrollReveal
                   key={item.label}
                   delay={index * 0.1}
                   className="h-full"
@@ -299,7 +280,7 @@ const About = () => {
                       {item.description}
                     </p>
                   </article>
-                </Reveal>
+                </ScrollReveal>
               );
             })}
           </div>
@@ -309,7 +290,7 @@ const About = () => {
       {/* Platform features */}
       <section className="border-y border-slate-100 bg-slate-50/80">
         <div className={`${container} ${sectionSpace}`}>
-          <Reveal className="max-w-2xl">
+          <ScrollReveal className="max-w-2xl">
             <SectionLabel>Why Khelaro</SectionLabel>
 
             <h2 className="mt-4 text-3xl font-bold tracking-[-0.04em] text-slate-950 sm:text-4xl lg:text-5xl">
@@ -320,14 +301,14 @@ const About = () => {
               From discovering a venue to choosing a time slot,
               every step is designed to make booking easier.
             </p>
-          </Reveal>
+          </ScrollReveal>
 
           <div className="mt-10 grid gap-5 md:grid-cols-3">
             {features.map((feature, index) => {
               const Icon = feature.icon;
 
               return (
-                <Reveal
+                <ScrollReveal
                   key={feature.title}
                   delay={index * 0.09}
                   className="h-full"
@@ -351,7 +332,7 @@ const About = () => {
                       {feature.description}
                     </p>
                   </article>
-                </Reveal>
+                </ScrollReveal>
               );
             })}
           </div>
@@ -360,7 +341,7 @@ const About = () => {
 
       {/* Values */}
       <section className={`${container} ${sectionSpace}`}>
-        <Reveal>
+        <ScrollReveal>
           <div className="grid gap-8 rounded-[2rem] border border-emerald-100 bg-[#f1f9f4] p-6 sm:p-10 lg:grid-cols-[1fr_1fr] lg:items-center lg:gap-16 lg:p-14">
             <div>
               <SectionLabel>What we believe</SectionLabel>
@@ -392,7 +373,7 @@ const About = () => {
               ))}
             </ul>
           </div>
-        </Reveal>
+        </ScrollReveal>
       </section>
 
       {/* Final CTA */}
@@ -405,7 +386,7 @@ const About = () => {
         <div
           className={`${container} flex flex-col items-start justify-between gap-7 py-14 sm:py-16 lg:flex-row lg:items-center lg:py-20`}
         >
-          <Reveal>
+          <ScrollReveal>
             <div className="max-w-2xl">
               <SectionLabel light>Get started</SectionLabel>
 
@@ -418,7 +399,7 @@ const About = () => {
                 venue for your next session.
               </p>
             </div>
-          </Reveal>
+          </ScrollReveal>
 
           <Link
             to="/turfs"

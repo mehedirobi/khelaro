@@ -5,6 +5,7 @@ import {
   AnimatePresence,
   useReducedMotion,
 } from "motion/react";
+import ScrollReveal from "../components/ScrollReveal";
 import {
   ArrowLeft,
   ArrowRight,
@@ -229,12 +230,6 @@ const BookingSection = () => {
   const priceLabel =
     price === null ? "Not listed" : `৳${price.toLocaleString("en-BD")}`;
 
-  const enter = {
-    initial: reduceMotion ? false : { opacity: 0, y: 12 },
-    animate: { opacity: 1, y: 0 },
-    transition: { duration: 0.3, ease: "easeOut" },
-  };
-
   if (loading) {
     return (
       <main className="min-h-screen bg-slate-50 px-4 py-10">
@@ -310,8 +305,8 @@ const BookingSection = () => {
 
         <div className="mt-5 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_440px] xl:gap-8">
           {/* Turf overview */}
-          <motion.section
-            {...enter}
+          <ScrollReveal
+            as="section"
             className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm"
           >
             <div className="group relative h-64 overflow-hidden sm:h-80 xl:h-[390px]">
@@ -377,10 +372,13 @@ const BookingSection = () => {
                 </div>
               </div>
             </div>
-          </motion.section>
+          </ScrollReveal>
 
           {/* Booking panel */}
-          <motion.aside {...enter} className="min-w-0 lg:sticky lg:top-24">
+          <ScrollReveal
+            as="aside"
+            className="min-w-0 lg:sticky lg:top-24"
+          >
             <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-[0_12px_40px_-20px_rgba(15,23,42,0.25)]">
               <div className="border-b border-emerald-100 bg-gradient-to-br from-emerald-50 via-white to-white px-5 py-6 sm:px-6">
                 <div className="flex items-center gap-3.5">
@@ -556,7 +554,7 @@ const BookingSection = () => {
                 </p>
               </div>
             </div>
-          </motion.aside>
+          </ScrollReveal>
         </div>
       </div>
     </main>

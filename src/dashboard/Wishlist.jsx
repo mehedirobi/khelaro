@@ -17,10 +17,11 @@ import {
   ArrowRight,
 } from "lucide-react";
 import { Link } from "react-router-dom";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { AnimatePresence, useReducedMotion } from "framer-motion";
 import Swal from "sweetalert2";
 
 import useAuth from "../hooks/useAuth";
+import ScrollReveal from "../components/ScrollReveal";
 
 // --------------------------------------------------
 // Configuration
@@ -115,42 +116,6 @@ const getErrorMessage = (error, fallback) =>
     : fallback;
 
 // --------------------------------------------------
-// Animation Variants
-// --------------------------------------------------
-
-const containerVariants = {
-  hidden: { opacity: 0 },
-  visible: {
-    opacity: 1,
-    transition: {
-      staggerChildren: 0.07,
-      delayChildren: 0.05,
-    },
-  },
-};
-
-const itemVariants = {
-  hidden: {
-    opacity: 0,
-    y: 18,
-  },
-  visible: {
-    opacity: 1,
-    y: 0,
-    transition: {
-      duration: 0.4,
-      ease: [0.22, 1, 0.36, 1],
-    },
-  },
-  exit: {
-    opacity: 0,
-    y: 10,
-    scale: 0.97,
-    transition: { duration: 0.2 },
-  },
-};
-
-// --------------------------------------------------
 // Skeleton Card
 // --------------------------------------------------
 
@@ -214,12 +179,19 @@ const WishlistCard = ({
   const displayRating = getRating(rating);
 
   return (
-    <motion.article
+    <ScrollReveal
+      as="article"
       layout={!reduceMotion}
-      variants={reduceMotion ? undefined : itemVariants}
-      initial={reduceMotion ? false : "hidden"}
-      animate="visible"
-      exit={reduceMotion ? { opacity: 0 } : "exit"}
+      exit={
+        reduceMotion
+          ? { opacity: 0 }
+          : {
+              opacity: 0,
+              y: 10,
+              scale: 0.97,
+              transition: { duration: 0.2 },
+            }
+      }
       whileHover={
         reduceMotion
           ? undefined
@@ -405,7 +377,7 @@ const WishlistCard = ({
           </div>
         </div>
       </div>
-    </motion.article>
+    </ScrollReveal>
   );
 };
 
@@ -414,9 +386,7 @@ const WishlistCard = ({
 // --------------------------------------------------
 
 const EmptyState = ({ hasSearch, onClear }) => (
-  <motion.div
-    initial={{ opacity: 0, y: 12 }}
-    animate={{ opacity: 1, y: 0 }}
+  <ScrollReveal
     className="
       rounded-3xl border border-slate-200/80
       bg-white px-6 py-16 text-center
@@ -484,7 +454,7 @@ const EmptyState = ({ hasSearch, onClear }) => (
         <ArrowUpRight size={16} />
       </Link>
     )}
-  </motion.div>
+  </ScrollReveal>
 );
 
 // --------------------------------------------------
@@ -763,10 +733,8 @@ const Wishlist = () => {
   return (
     <main className="mx-auto w-full max-w-[1500px] px-4 py-6 sm:px-6 sm:py-8 xl:px-8">
       {/* Page Header */}
-      <motion.header
-        initial={reduceMotion ? false : { opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4 }}
+      <ScrollReveal
+        as="header"
         className="mb-8"
       >
         {/* Back Navigation */}
@@ -847,14 +815,12 @@ const Wishlist = () => {
             </div>
           </div>
         </div>
-      </motion.header>
+      </ScrollReveal>
 
       {/* Search and Collection Toolbar */}
       {!loading && !error && wishlistTurfs.length > 0 && (
-        <motion.section
-          initial={reduceMotion ? false : { opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4, delay: 0.08 }}
+        <ScrollReveal
+          as="section"
           className="
             mb-6 rounded-2xl border
             border-slate-200/80 bg-white
@@ -967,7 +933,7 @@ const Wishlist = () => {
               </button>
             )}
           </div>
-        </motion.section>
+        </ScrollReveal>
       )}
 
       {/* Loading State */}
@@ -994,9 +960,7 @@ const Wishlist = () => {
 
       {/* Error State */}
       {!loading && error && (
-        <motion.div
-          initial={reduceMotion ? false : { opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
+        <ScrollReveal
           role="alert"
           className="
             mx-auto max-w-lg rounded-2xl
@@ -1034,16 +998,13 @@ const Wishlist = () => {
             <RefreshCw size={15} />
             Try again
           </button>
-        </motion.div>
+        </ScrollReveal>
       )}
 
       {/* Wishlist Grid */}
       {!loading && !error && filteredTurfs.length > 0 && (
         <section aria-label="Your saved turfs">
-          <motion.div
-            variants={reduceMotion ? undefined : containerVariants}
-            initial={reduceMotion ? false : "hidden"}
-            animate="visible"
+          <div
             className="
               grid items-stretch gap-5
               sm:grid-cols-2 xl:grid-cols-3
@@ -1061,7 +1022,7 @@ const Wishlist = () => {
                 />
               ))}
             </AnimatePresence>
-          </motion.div>
+          </div>
         </section>
       )}
 
@@ -1075,10 +1036,7 @@ const Wishlist = () => {
 
       {/* Explore More */}
       {!loading && !error && wishlistTurfs.length > 0 && (
-        <motion.div
-          initial={reduceMotion ? false : { opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.2 }}
+        <ScrollReveal
           className="
             mt-8 flex flex-col items-center
             justify-between gap-3 rounded-2xl
@@ -1122,7 +1080,7 @@ const Wishlist = () => {
             Explore Turfs
             <ArrowRight size={15} />
           </Link>
-        </motion.div>
+        </ScrollReveal>
       )}
     </main>
   );

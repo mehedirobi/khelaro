@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { motion, useReducedMotion } from "motion/react";
+import ScrollReveal from "../components/ScrollReveal";
 import {
   ArrowLeft,
   ArrowRight,
@@ -159,7 +159,6 @@ export default function TurfDetails() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [retry, setRetry] = useState(0);
-  const reduceMotion = useReducedMotion();
 
   useEffect(() => {
     const controller = new AbortController();
@@ -266,16 +265,6 @@ export default function TurfDetails() {
     { icon: Clock3, label: "Opening hours", value: hours },
   ].filter((item) => item.value);
 
-  const entrance = (delay = 0) => ({
-    initial: reduceMotion ? false : { opacity: 0, y: 12 },
-    animate: { opacity: 1, y: 0 },
-    transition: {
-      duration: reduceMotion ? 0 : 0.4,
-      delay: reduceMotion ? 0 : delay,
-      ease: [0.22, 1, 0.36, 1],
-    },
-  });
-
   const priceDisplay = price === null
     ? "See booking rates"
     : `৳${price.toLocaleString("en-BD")}`;
@@ -300,7 +289,7 @@ export default function TurfDetails() {
 
         <div className="grid items-start gap-7 lg:grid-cols-[minmax(0,1.8fr)_minmax(300px,1fr)] lg:gap-8">
           {/* Main content */}
-          <motion.div {...entrance()} className="min-w-0 space-y-6">
+          <ScrollReveal className="min-w-0 space-y-6">
             <div className="relative">
               <HeroImage key={image} src={image} name={name} />
 
@@ -390,10 +379,14 @@ export default function TurfDetails() {
                 </section>
               )}
             </section>
-          </motion.div>
+          </ScrollReveal>
 
           {/* Desktop booking panel */}
-          <motion.aside {...entrance(0.08)} className="hidden min-w-0 lg:block">
+          <ScrollReveal
+            as="aside"
+            delay={0.08}
+            className="hidden min-w-0 lg:block"
+          >
             <div className="sticky top-24 overflow-hidden rounded-[26px] border border-emerald-900/10 bg-white shadow-[0_16px_45px_-25px_rgba(6,78,59,0.3)]">
               <div className="relative isolate overflow-hidden bg-[#062c25] p-6 text-white xl:p-8">
                 <div
@@ -447,7 +440,7 @@ export default function TurfDetails() {
                 </p>
               </div>
             </div>
-          </motion.aside>
+          </ScrollReveal>
         </div>
       </div>
 

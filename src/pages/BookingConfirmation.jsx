@@ -1,9 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
-import {
-  motion,
-  useReducedMotion,
-} from "motion/react";
+import ScrollReveal from "../components/ScrollReveal";
 import {
   ArrowLeft,
   ArrowRight,
@@ -144,8 +141,6 @@ const getPrice = (value) => {
 const BookingConfirmation = () => {
   const { id, turfId, slug } = useParams();
   const [searchParams] = useSearchParams();
-  const reduceMotion = useReducedMotion();
-
   const identifier = String(turfId || id || slug || "").trim();
   const date = searchParams.get("date") || "";
   const slot = searchParams.get("slot") || "";
@@ -212,16 +207,6 @@ const BookingConfirmation = () => {
     loadTurf();
     return () => controller.abort();
   }, [identifier, retryKey]);
-
-  const enter = (delay = 0) => ({
-    initial: reduceMotion ? false : { opacity: 0, y: 12 },
-    animate: { opacity: 1, y: 0 },
-    transition: {
-      duration: reduceMotion ? 0 : 0.35,
-      delay: reduceMotion ? 0 : delay,
-      ease: [0.22, 1, 0.36, 1],
-    },
-  });
 
   if (loading) {
     return (
@@ -307,8 +292,7 @@ const BookingConfirmation = () => {
   if (!bookingValid || totalPrice === null) {
     return (
       <main className="flex min-h-[70vh] items-center justify-center bg-slate-50 px-4 py-10">
-        <motion.div
-          {...enter()}
+        <ScrollReveal
           className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-7 text-center shadow-sm"
         >
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-50 text-amber-700">
@@ -334,7 +318,7 @@ const BookingConfirmation = () => {
             {totalPrice === null ? "View turf details" : "Select date and time"}
             <ArrowRight size={16} />
           </Link>
-        </motion.div>
+        </ScrollReveal>
       </main>
     );
   }
@@ -365,7 +349,7 @@ const BookingConfirmation = () => {
     <main className="min-h-screen bg-slate-50 text-slate-900">
       <div className="mx-auto max-w-6xl px-4 pb-12 pt-6 sm:px-6 sm:pt-8 lg:px-8 lg:pb-16">
         {/* Page heading */}
-        <motion.header {...enter()}>
+        <ScrollReveal as="header">
           <Link
             to={bookingUrl}
             className="group inline-flex items-center gap-2 rounded-lg py-1 text-sm font-medium text-slate-500 transition-colors hover:text-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
@@ -390,13 +374,14 @@ const BookingConfirmation = () => {
             Review your selected turf, date and time before continuing
             to payment.
           </p>
-        </motion.header>
+        </ScrollReveal>
 
         <div className="mt-8 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px] xl:grid-cols-[minmax(0,1fr)_400px] xl:gap-8">
           {/* Left: turf and reservation */}
           <div className="min-w-0 space-y-5">
-            <motion.section
-              {...enter(0.05)}
+            <ScrollReveal
+              as="section"
+              delay={0.05}
               className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm"
             >
               <div className="group relative aspect-[16/9] overflow-hidden bg-slate-100 sm:aspect-[2.1/1]">
@@ -445,10 +430,11 @@ const BookingConfirmation = () => {
                   </Link>
                 </div>
               </div>
-            </motion.section>
+            </ScrollReveal>
 
-            <motion.section
-              {...enter(0.1)}
+            <ScrollReveal
+              as="section"
+              delay={0.1}
               className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6"
             >
               <div className="flex flex-wrap items-center justify-between gap-3">
@@ -488,10 +474,10 @@ const BookingConfirmation = () => {
                 <Clock3 size={15} />
                 Duration: 1 hour · Bangladesh time
               </div>
-            </motion.section>
+            </ScrollReveal>
 
-            <motion.div
-              {...enter(0.15)}
+            <ScrollReveal
+              delay={0.15}
               className="flex items-start gap-3 rounded-2xl border border-emerald-100 bg-emerald-50/70 p-4 sm:p-5"
             >
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-emerald-700">
@@ -507,12 +493,13 @@ const BookingConfirmation = () => {
                   payment process to finalize your booking.
                 </p>
               </div>
-            </motion.div>
+            </ScrollReveal>
           </div>
 
           {/* Right: payment summary */}
-          <motion.aside
-            {...enter(0.12)}
+          <ScrollReveal
+            as="aside"
+            delay={0.12}
             className="min-w-0 lg:sticky lg:top-24"
           >
             <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-[0_12px_36px_-24px_rgba(15,23,42,0.3)]">
@@ -580,7 +567,7 @@ const BookingConfirmation = () => {
                 </p>
               </div>
             </div>
-          </motion.aside>
+          </ScrollReveal>
         </div>
       </div>
     </main>

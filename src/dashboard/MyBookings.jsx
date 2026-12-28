@@ -23,6 +23,7 @@ import { Link } from "react-router-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 
 import useAuth from "../hooks/useAuth";
+import ScrollReveal from "../components/ScrollReveal";
 
 // --------------------------------------------------
 // Configuration
@@ -188,38 +189,6 @@ const formatError = (error) =>
     : "Something went wrong. Please try again.";
 
 // --------------------------------------------------
-// Animation Variants
-// --------------------------------------------------
-
-const createContainerVariants = (reduceMotion) => ({
-  hidden: {},
-  visible: {
-    transition: reduceMotion
-      ? { duration: 0 }
-      : {
-          staggerChildren: 0.07,
-          delayChildren: 0.04,
-        },
-  },
-});
-
-const createItemVariants = (reduceMotion) => ({
-  hidden: reduceMotion
-    ? { opacity: 1 }
-    : { opacity: 0, y: 14 },
-  visible: {
-    opacity: 1,
-    y: 0,
-    transition: reduceMotion
-      ? { duration: 0 }
-      : {
-          duration: 0.38,
-          ease: [0.22, 1, 0.36, 1],
-        },
-  },
-});
-
-// --------------------------------------------------
 // Statistics Card
 // --------------------------------------------------
 
@@ -232,7 +201,6 @@ const StatCard = ({
   reduceMotion,
 }) => (
   <motion.article
-    variants={createItemVariants(reduceMotion)}
     whileHover={
       reduceMotion
         ? undefined
@@ -297,18 +265,19 @@ const BookingCard = ({ booking, reduceMotion }) => {
   const bookingName =
     booking?.turfName || "Turf Reservation";
 
-  const cardVariants = createItemVariants(reduceMotion);
-
   return (
-    <motion.article
+    <ScrollReveal
+      as="article"
       layout={!reduceMotion}
-      variants={cardVariants}
-      initial="hidden"
-      animate="visible"
       exit={
         reduceMotion
           ? { opacity: 0 }
-          : { opacity: 0, y: -8, scale: 0.985 }
+          : {
+              opacity: 0,
+              y: -8,
+              scale: 0.985,
+              transition: { duration: 0.2 },
+            }
       }
       whileHover={
         reduceMotion
@@ -547,7 +516,7 @@ const BookingCard = ({ booking, reduceMotion }) => {
           )}
         </div>
       </div>
-    </motion.article>
+    </ScrollReveal>
   );
 };
 
@@ -588,9 +557,7 @@ const LoadingState = () => (
 // --------------------------------------------------
 
 const ErrorState = ({ error, onRetry, retrying }) => (
-  <motion.div
-    initial={{ opacity: 0, y: 10 }}
-    animate={{ opacity: 1, y: 0 }}
+  <ScrollReveal
     className="
       flex min-h-[280px] flex-col items-center
       justify-center rounded-2xl border
@@ -630,7 +597,7 @@ const ErrorState = ({ error, onRetry, retrying }) => (
       />
       Try Again
     </button>
-  </motion.div>
+  </ScrollReveal>
 );
 
 // --------------------------------------------------
@@ -638,9 +605,7 @@ const ErrorState = ({ error, onRetry, retrying }) => (
 // --------------------------------------------------
 
 const EmptyState = ({ hasBookings, onClear }) => (
-  <motion.div
-    initial={{ opacity: 0, y: 12 }}
-    animate={{ opacity: 1, y: 0 }}
+  <ScrollReveal
     className="
       flex min-h-[300px] flex-col items-center
       justify-center rounded-2xl border
@@ -699,7 +664,7 @@ const EmptyState = ({ hasBookings, onClear }) => (
         <ArrowRight size={15} aria-hidden="true" />
       </Link>
     )}
-  </motion.div>
+  </ScrollReveal>
 );
 
 // --------------------------------------------------
@@ -896,10 +861,8 @@ const MyBookings = () => {
           PAGE HEADER
       ========================================== */}
 
-      <motion.header
-        initial={reduceMotion ? false : { opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.35 }}
+      <ScrollReveal
+        as="header"
         className="mb-7 sm:mb-8"
       >
         {/* Top Navigation */}
@@ -988,16 +951,14 @@ const MyBookings = () => {
             <ArrowUpRight size={15} aria-hidden="true" />
           </Link>
         </div>
-      </motion.header>
+      </ScrollReveal>
 
       {/* ==========================================
           STATISTICS
       ========================================== */}
 
-      <motion.section
-        variants={createContainerVariants(reduceMotion)}
-        initial="hidden"
-        animate="visible"
+      <ScrollReveal
+        as="section"
         aria-label="Booking statistics"
         className="mb-7 grid grid-cols-2 gap-3 xl:grid-cols-4"
       >
@@ -1007,7 +968,6 @@ const MyBookings = () => {
           value={loading ? "—" : stats.All}
           description="All reservations"
           iconStyle="bg-green-50 text-green-700"
-          reduceMotion={reduceMotion}
         />
 
         <StatCard
@@ -1036,13 +996,14 @@ const MyBookings = () => {
           iconStyle="bg-red-50 text-red-600"
           reduceMotion={reduceMotion}
         />
-      </motion.section>
+      </ScrollReveal>
 
       {/* ==========================================
           FILTERS AND SEARCH
       ========================================== */}
 
-      <section
+      <ScrollReveal
+        as="section"
         className="
           mb-6 rounded-2xl border border-slate-200/80
           bg-white p-3.5 shadow-[0_2px_12px_rgba(15,23,42,0.025)]
@@ -1208,7 +1169,7 @@ const MyBookings = () => {
             </button>
           )}
         </div>
-      </section>
+      </ScrollReveal>
 
       {/* ==========================================
           BOOKING RESULTS
@@ -1263,10 +1224,7 @@ const MyBookings = () => {
             {filteredBookings.length > 0 ? (
               <motion.div
                 key={`${activeTab}-${search}`}
-                initial={reduceMotion ? false : { opacity: 0 }}
-                animate={{ opacity: 1 }}
                 exit={reduceMotion ? undefined : { opacity: 0 }}
-                transition={{ duration: 0.2 }}
                 className="space-y-4"
               >
                 {filteredBookings.map((booking, index) => (
@@ -1293,10 +1251,7 @@ const MyBookings = () => {
       ========================================== */}
 
       {!loading && !error && bookings.length > 0 && (
-        <motion.div
-          initial={reduceMotion ? false : { opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.15 }}
+        <ScrollReveal
           className="
             mt-7 flex flex-col gap-3
             rounded-2xl border border-green-100/80
@@ -1334,7 +1289,7 @@ const MyBookings = () => {
             Explore Turfs
             <ArrowRight size={14} aria-hidden="true" />
           </Link>
-        </motion.div>
+        </ScrollReveal>
       )}
     </main>
   );

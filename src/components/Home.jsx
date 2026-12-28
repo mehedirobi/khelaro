@@ -4,21 +4,34 @@ import HowItWorks from "../components/HowItWorks";
 import WhyKhelaro from "../components/WhyKhelaro";
 import OwnerCTA from "../components/OwnerCTA";
 import FinalCTA from "../components/FinalCTA";
+import ScrollReveal from "./ScrollReveal";
 
 const Home = () => {
   return (
     <main className="overflow-hidden">
-      <Hero />
+      <ScrollReveal>
+        <Hero />
+      </ScrollReveal>
 
-      <LocationSection />
+      <ScrollReveal>
+        <LocationSection />
+      </ScrollReveal>
 
-      <HowItWorks />
+      <ScrollReveal>
+        <HowItWorks />
+      </ScrollReveal>
 
-      <WhyKhelaro />
+      <ScrollReveal>
+        <WhyKhelaro />
+      </ScrollReveal>
 
-      <OwnerCTA />
+      <ScrollReveal>
+        <OwnerCTA />
+      </ScrollReveal>
 
-      <FinalCTA />
+      <ScrollReveal>
+        <FinalCTA />
+      </ScrollReveal>
     </main>
   );
 };

@@ -1,4 +1,13 @@
-import { createContext, useEffect, useState } from "react";
+
+import {
+  createContext,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+
 import {
   createUserWithEmailAndPassword,
   onAuthStateChanged,
@@ -6,6 +15,7 @@ import {
   signOut,
   updateProfile,
 } from "firebase/auth";
+
 import toast from "react-hot-toast";
 import { auth } from "../firebase/firebase.config";
 
@@ -13,40 +23,120 @@ export const AuthContext = createContext(null);
 
 const API_URL = (
   import.meta.env.VITE_API_URL || "http://localhost:3000"
-).replace(/\/$/, "");
+).replace(/\/+$/, "");
 
 const USER_STORAGE_KEY = "khelaro-user";
 const UID_STORAGE_KEY = "khelaro-uid";
 
+// Helpers
 const normalizeEmail = (email = "") =>
   String(email).trim().toLowerCase();
 
 const normalizeRole = (role = "user") =>
   String(role).trim().toLowerCase() || "user";
 
-const saveUser = (user) => {
-  localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(user));
+const getErrorMessage = (error, action = "login") => {
+  const messages = {
+    "auth/email-already-in-use":
+      "This email is already registered.",
 
-  if (user?.uid) {
-    localStorage.setItem(UID_STORAGE_KEY, user.uid);
+    "auth/weak-password":
+      "Password should be at least 6 characters.",
+
+    "auth/invalid-email":
+      "Please enter a valid email address.",
+
+    "auth/invalid-credential":
+      "Invalid email or password.",
+
+    "auth/wrong-password":
+      "Invalid email or password.",
+
+    "auth/user-not-found":
+      "Invalid email or password.",
+
+    "auth/user-disabled":
+      "This account has been disabled.",
+
+    "auth/too-many-requests":
+      "Too many attempts. Please try again later.",
+
+    "auth/network-request-failed":
+      "Network error. Please check your internet connection.",
+
+    "auth/requires-recent-login":
+      "Please log in again before performing this action.",
+  };
+
+  return (
+    messages[error?.code] ||
+    error?.message ||
+    (action === "register"
+      ? "Registration failed. Please try again."
+      : "Something went wrong. Please try again.")
+  );
+};
+
+// Safe localStorage operations
+const saveUser = (user) => {
+  try {
+    if (!user) return;
+
+    localStorage.setItem(
+      USER_STORAGE_KEY,
+      JSON.stringify(user)
+    );
+
+    if (user.uid) {
+      localStorage.setItem(UID_STORAGE_KEY, user.uid);
+    }
+  } catch (error) {
+    console.warn("Unable to save user cache:", error);
   }
 };
 
 const clearStoredUser = () => {
-  localStorage.removeItem(USER_STORAGE_KEY);
-  localStorage.removeItem(UID_STORAGE_KEY);
+  try {
+    localStorage.removeItem(USER_STORAGE_KEY);
+    localStorage.removeItem(UID_STORAGE_KEY);
+  } catch (error) {
+    console.warn("Unable to clear user cache:", error);
+  }
 };
 
 const AuthProvider = ({ children }) => {
   const [currentUser, setCurrentUser] = useState(null);
+
+  // Initial Firebase authentication restoration
   const [loading, setLoading] = useState(true);
 
-  const getMongoUser = async (email) => {
-    const normalizedEmail = normalizeEmail(email);
+  // Login / registration / logout operations
+  const [actionLoading, setActionLoading] = useState(false);
 
-    if (!normalizedEmail) {
+  const requestIdRef = useRef(0);
+  const mountedRef = useRef(true);
+
+  // Update React state and local cache together
+  const setAndPersistUser = useCallback((user) => {
+    if (!mountedRef.current) return null;
+
+    if (!user) {
+      setCurrentUser(null);
+      clearStoredUser();
       return null;
     }
+
+    setCurrentUser(user);
+    saveUser(user);
+
+    return user;
+  }, []);
+
+  // Fetch user profile from MongoDB
+  const getMongoUser = useCallback(async (email) => {
+    const normalizedEmail = normalizeEmail(email);
+
+    if (!normalizedEmail) return null;
 
     try {
       const response = await fetch(
@@ -62,10 +152,6 @@ const AuthProvider = ({ children }) => {
       const data = await response.json().catch(() => null);
 
       if (response.status === 404) {
-        console.warn(
-          "MongoDB user profile not found:",
-          normalizedEmail
-        );
         return null;
       }
 
@@ -73,12 +159,14 @@ const AuthProvider = ({ children }) => {
         console.error(
           "MongoDB user API error:",
           response.status,
-          data
+          data?.message
         );
+
         return null;
       }
 
-      const mongoUser = data?.user || data;
+      const mongoUser =
+        data?.user || data?.data || data;
 
       if (!mongoUser?.email) {
         return null;
@@ -87,11 +175,7 @@ const AuthProvider = ({ children }) => {
       const databaseEmail = normalizeEmail(mongoUser.email);
 
       if (databaseEmail !== normalizedEmail) {
-        console.error("Email mismatch:", {
-          firebaseEmail: normalizedEmail,
-          databaseEmail,
-        });
-
+        console.error("Firebase and database email mismatch.");
         return null;
       }
 
@@ -100,184 +184,270 @@ const AuthProvider = ({ children }) => {
       console.error("MongoDB profile fetch failed:", error);
       return null;
     }
-  };
+  }, []);
 
-  const createFinalUser = (firebaseUser, mongoUser = null) => {
-    const email = normalizeEmail(firebaseUser?.email);
+  // Combine Firebase and MongoDB user data
+  const createFinalUser = useCallback(
+    (firebaseUser, mongoUser = null) => {
+      const email = normalizeEmail(firebaseUser?.email);
 
-    if (!firebaseUser || !email) {
-      return null;
-    }
+      if (!firebaseUser || !email) {
+        return null;
+      }
 
-    return {
-      ...(mongoUser || {}),
-      uid: firebaseUser.uid,
-      email,
-      displayName:
-        firebaseUser.displayName ||
-        mongoUser?.name ||
-        "",
-      role: normalizeRole(mongoUser?.role),
-    };
-  };
+      return {
+        ...(mongoUser || {}),
 
-  const setAndPersistUser = (user) => {
-    if (!user) {
-      setCurrentUser(null);
-      clearStoredUser();
-      return null;
-    }
+        // Firebase identity
+        uid: firebaseUser.uid,
+        email,
 
-    setCurrentUser(user);
-    saveUser(user);
+        // Profile information
+        name:
+          mongoUser?.name ||
+          firebaseUser.displayName ||
+          "",
 
-    return user;
-  };
+        displayName:
+          firebaseUser.displayName ||
+          mongoUser?.name ||
+          "",
 
-  const buildCurrentUser = async (firebaseUser) => {
+        photoURL:
+          mongoUser?.photoURL ||
+          firebaseUser.photoURL ||
+          "",
+
+        // Role must originate from the database
+        role: normalizeRole(mongoUser?.role),
+      };
+    },
+    []
+  );
+
+  // Synchronize Firebase authentication with MongoDB
+  const syncUser = useCallback(
+    async (firebaseUser) => {
+      const requestId = ++requestIdRef.current;
+
+      if (!firebaseUser) {
+        return setAndPersistUser(null);
+      }
+
+      const mongoUser = await getMongoUser(
+        firebaseUser.email
+      );
+
+      // Ignore outdated requests
+      if (
+        !mountedRef.current ||
+        requestId !== requestIdRef.current
+      ) {
+        return null;
+      }
+
+      const finalUser = createFinalUser(
+        firebaseUser,
+        mongoUser
+      );
+
+      if (!mongoUser) {
+        console.warn(
+          "Firebase account exists, but MongoDB profile was not found."
+        );
+      }
+
+      return setAndPersistUser(finalUser);
+    },
+    [
+      getMongoUser,
+      createFinalUser,
+      setAndPersistUser,
+    ]
+  );
+
+  // Refresh current authenticated user
+  const refreshUser = useCallback(async () => {
+    const firebaseUser = auth.currentUser;
+
     if (!firebaseUser) {
       setAndPersistUser(null);
       return null;
     }
 
-    const mongoUser = await getMongoUser(
-      firebaseUser.email
-    );
-
-    const finalUser = createFinalUser(
-      firebaseUser,
-      mongoUser
-    );
-
-    if (!mongoUser) {
-      console.warn(
-        "Firebase user exists but MongoDB profile was not found."
-      );
-    } else {
-      console.log("Khelaro user restored:", finalUser);
-    }
-
-    return setAndPersistUser(finalUser);
-  };
-
-  const register = async (name, email, password) => {
     try {
-      setLoading(true);
+      return await syncUser(firebaseUser);
+    } catch (error) {
+      console.error("User refresh failed:", error);
+      throw error;
+    }
+  }, [syncUser, setAndPersistUser]);
 
-      const normalizedEmail = normalizeEmail(email);
+  // Update Firebase authentication profile
+  const updateAuthProfile = useCallback(
+    async (profileData = {}) => {
+      const firebaseUser = auth.currentUser;
 
-      if (!normalizedEmail) {
-        throw new Error("Email is required.");
+      if (!firebaseUser) {
+        throw new Error("Please log in first.");
       }
 
-      const result =
-        await createUserWithEmailAndPassword(
-          auth,
-          normalizedEmail,
-          password
-        );
+      const { displayName, photoURL } = profileData;
 
-      await updateProfile(result.user, {
-        displayName: name.trim(),
-      });
+      const updates = {};
 
-      const mongoUser = await getMongoUser(
-        normalizedEmail
+      if (displayName !== undefined) {
+        updates.displayName = displayName.trim();
+      }
+
+      if (photoURL !== undefined) {
+        updates.photoURL = photoURL;
+      }
+
+      await updateProfile(firebaseUser, updates);
+
+      const updatedUser = createFinalUser(
+        firebaseUser,
+        currentUser
       );
 
-      const finalUser = {
-        ...(mongoUser || {}),
-        uid: result.user.uid,
-        name: mongoUser?.name || name.trim(),
-        email: normalizedEmail,
-        displayName: name.trim(),
-        role: normalizeRole(mongoUser?.role),
-      };
+      return setAndPersistUser(updatedUser);
+    },
+    [
+      currentUser,
+      createFinalUser,
+      setAndPersistUser,
+    ]
+  );
 
-      setAndPersistUser(finalUser);
+  // Register
+  const register = useCallback(
+    async (name, email, password) => {
+      try {
+        setActionLoading(true);
 
-      toast.success("Account created successfully!");
+        const normalizedEmail = normalizeEmail(email);
+        const normalizedName = String(name || "").trim();
 
-      return result.user;
-    } catch (error) {
-      console.error("Registration error:", error);
+        if (!normalizedName) {
+          throw new Error("Please enter your full name.");
+        }
 
-      switch (error.code) {
-        case "auth/email-already-in-use":
-          toast.error("This email is already registered.");
-          break;
+        if (!normalizedEmail) {
+          throw new Error("Email is required.");
+        }
 
-        case "auth/weak-password":
-          toast.error(
+        if (!password || password.length < 6) {
+          throw new Error(
             "Password should be at least 6 characters."
           );
-          break;
+        }
 
-        case "auth/invalid-email":
-          toast.error("Please enter a valid email address.");
-          break;
-
-        default:
-          toast.error(
-            error.message ||
-              "Registration failed. Please try again."
+        const result =
+          await createUserWithEmailAndPassword(
+            auth,
+            normalizedEmail,
+            password
           );
-      }
 
-      throw error;
-    } finally {
-      setLoading(false);
-    }
-  };
+        await updateProfile(result.user, {
+          displayName: normalizedName,
+        });
 
-  const login = async (email, password) => {
-    try {
-      setLoading(true);
-
-      const normalizedEmail = normalizeEmail(email);
-
-      const result =
-        await signInWithEmailAndPassword(
-          auth,
-          normalizedEmail,
-          password
+        // Fetch database profile if it already exists
+        const mongoUser = await getMongoUser(
+          normalizedEmail
         );
 
-      await buildCurrentUser(result.user);
+        const finalUser = createFinalUser(
+          result.user,
+          {
+            ...(mongoUser || {}),
+            name:
+              mongoUser?.name || normalizedName,
+          }
+        );
 
-      toast.success("Login successful!");
+        setAndPersistUser(finalUser);
 
-      return result.user;
-    } catch (error) {
-      console.error("Login error:", error);
+        toast.success("Account created successfully!");
 
-      switch (error.code) {
-        case "auth/invalid-credential":
-        case "auth/wrong-password":
-        case "auth/user-not-found":
-          toast.error("Invalid email or password.");
-          break;
+        return result.user;
+      } catch (error) {
+        console.error("Registration error:", error);
 
-        case "auth/too-many-requests":
-          toast.error(
-            "Too many attempts. Please try again later."
-          );
-          break;
+        toast.error(
+          getErrorMessage(error, "register")
+        );
 
-        default:
-          toast.error(
-            "Login failed. Please try again."
-          );
+        throw error;
+      } finally {
+        if (mountedRef.current) {
+          setActionLoading(false);
+        }
       }
+    },
+    [
+      getMongoUser,
+      createFinalUser,
+      setAndPersistUser,
+    ]
+  );
 
-      throw error;
-    } finally {
-      setLoading(false);
-    }
-  };
+  // Login
+  const login = useCallback(
+    async (email, password) => {
+      try {
+        setActionLoading(true);
 
-  const logout = async () => {
+        const normalizedEmail = normalizeEmail(email);
+
+        if (!normalizedEmail) {
+          throw new Error("Email is required.");
+        }
+
+        if (!password) {
+          throw new Error("Password is required.");
+        }
+
+        const result =
+          await signInWithEmailAndPassword(
+            auth,
+            normalizedEmail,
+            password
+          );
+
+        // Immediately synchronize the authenticated user
+        await syncUser(result.user);
+
+        toast.success("Login successful!");
+
+        return result.user;
+      } catch (error) {
+        console.error("Login error:", error);
+
+        toast.error(
+          getErrorMessage(error, "login")
+        );
+
+        throw error;
+      } finally {
+        if (mountedRef.current) {
+          setActionLoading(false);
+        }
+      }
+    },
+    [syncUser]
+  );
+
+  // Logout
+  const logout = useCallback(async () => {
     try {
+      setActionLoading(true);
+
+      // Invalidate pending profile requests
+      requestIdRef.current += 1;
+
       await signOut(auth);
 
       setAndPersistUser(null);
@@ -291,27 +461,35 @@ const AuthProvider = ({ children }) => {
       );
 
       throw error;
+    } finally {
+      if (mountedRef.current) {
+        setActionLoading(false);
+      }
     }
-  };
+  }, [setAndPersistUser]);
 
+  // Firebase authentication observer
   useEffect(() => {
+    mountedRef.current = true;
+
     const unsubscribe = onAuthStateChanged(
       auth,
       async (firebaseUser) => {
         try {
-          setLoading(true);
-
           if (!firebaseUser) {
+            requestIdRef.current += 1;
             setAndPersistUser(null);
             return;
           }
 
-          await buildCurrentUser(firebaseUser);
+          await syncUser(firebaseUser);
         } catch (error) {
           console.error(
-            "Auth state restore error:",
+            "Auth state restoration failed:",
             error
           );
+
+          if (!mountedRef.current) return;
 
           const fallbackUser = createFinalUser(
             firebaseUser
@@ -319,21 +497,49 @@ const AuthProvider = ({ children }) => {
 
           setAndPersistUser(fallbackUser);
         } finally {
-          setLoading(false);
+          if (mountedRef.current) {
+            setLoading(false);
+          }
         }
       }
     );
 
-    return unsubscribe;
-  }, []);
+    return () => {
+      mountedRef.current = false;
+      requestIdRef.current += 1;
+      unsubscribe();
+    };
+  }, [
+    syncUser,
+    createFinalUser,
+    setAndPersistUser,
+  ]);
 
-  const authInfo = {
-    currentUser,
-    loading,
-    login,
-    register,
-    logout,
-  };
+  // Context value
+  const authInfo = useMemo(
+    () => ({
+      currentUser,
+      loading,
+      actionLoading,
+
+      login,
+      register,
+      logout,
+
+      refreshUser,
+      updateAuthProfile,
+    }),
+    [
+      currentUser,
+      loading,
+      actionLoading,
+      login,
+      register,
+      logout,
+      refreshUser,
+      updateAuthProfile,
+    ]
+  );
 
   return (
     <AuthContext.Provider value={authInfo}>

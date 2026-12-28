@@ -6,6 +6,7 @@ import {
   ArrowRight,
   Compass,
 } from "lucide-react";
+import ScrollReveal from "../components/ScrollReveal";
 
 const NotFound = () => {
   return (
@@ -19,9 +20,9 @@ const NotFound = () => {
         <div className="absolute left-1/2 top-1/2 h-72 w-72 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/70 blur-3xl" />
       </div>
 
-      <div className="relative z-10 w-full max-w-xl text-center">
+      <ScrollReveal className="relative z-10 w-full max-w-xl text-center">
         {/* Icon */}
-        <div className="animate-in fade-in zoom-in-75 duration-700">
+        <div>
           <div className="group relative mx-auto flex h-24 w-24 items-center justify-center rounded-3xl border border-green-100 bg-white text-green-600 shadow-sm transition duration-500 hover:-translate-y-1 hover:shadow-xl hover:shadow-green-900/5">
             <div className="absolute inset-0 animate-ping rounded-3xl bg-green-100/40 [animation-duration:3s]" />
 
@@ -36,7 +37,7 @@ const NotFound = () => {
         </div>
 
         {/* Content */}
-        <div className="animate-in fade-in slide-in-from-bottom-4 mt-8 duration-700 [animation-delay:150ms] [animation-fill-mode:both]">
+        <div className="mt-8">
           <div className="inline-flex items-center gap-2 rounded-full border border-green-100 bg-green-50 px-3 py-1.5 text-xs font-semibold text-green-700">
             <Compass size={13} />
             Error 404
@@ -53,7 +54,7 @@ const NotFound = () => {
         </div>
 
         {/* Actions */}
-        <div className="animate-in fade-in slide-in-from-bottom-4 mt-8 flex flex-col justify-center gap-3 duration-700 [animation-delay:300ms] [animation-fill-mode:both] sm:flex-row">
+        <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
           <Link
             to="/"
             className="group inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-green-600 px-6 text-sm font-semibold text-white shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:bg-green-700 hover:shadow-lg hover:shadow-green-600/20"
@@ -86,7 +87,7 @@ const NotFound = () => {
         </div>
 
         {/* Bottom hint */}
-        <div className="animate-in fade-in mt-10 duration-700 [animation-delay:450ms] [animation-fill-mode:both]">
+        <div className="mt-10">
           <div className="mx-auto flex max-w-sm items-center justify-center gap-3 text-xs text-gray-400">
             <span className="h-px flex-1 bg-gray-200" />
 
@@ -106,7 +107,7 @@ const NotFound = () => {
             />
           </Link>
         </div>
-      </div>
+      </ScrollReveal>
     </main>
   );
 };

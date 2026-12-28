@@ -1,6 +1,7 @@
 import { useContext, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { motion, useReducedMotion } from "motion/react";
+import ScrollReveal from "../components/ScrollReveal";
 import {
   AlertCircle,
   ArrowRight,
@@ -236,10 +237,7 @@ function Login() {
         className="pointer-events-none absolute -bottom-32 -right-24 -z-10 h-96 w-96 rounded-full bg-emerald-200/40 blur-3xl"
       />
 
-      <motion.div
-        initial={reduceMotion ? false : { opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: reduceMotion ? 0 : 0.45, ease: [0.22, 1, 0.36, 1] }}
+      <ScrollReveal
         className="mx-auto grid w-full max-w-6xl overflow-hidden rounded-[2rem] border border-slate-200/80 bg-white shadow-[0_24px_80px_-35px_rgba(15,23,42,0.22)] lg:grid-cols-[0.95fr_1.05fr]"
       >
         <BrandPanel />
@@ -397,7 +395,7 @@ function Login() {
             </p>
           </div>
         </section>
-      </motion.div>
+      </ScrollReveal>
     </main>
   );
 }

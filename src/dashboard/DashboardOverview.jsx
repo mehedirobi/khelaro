@@ -19,6 +19,7 @@ import {
 import { motion, useReducedMotion } from "framer-motion";
 
 import { AuthContext } from "../contexts/AuthProvider";
+import ScrollReveal from "../components/ScrollReveal";
 
 // --------------------------------------------------
 // Configuration
@@ -87,34 +88,6 @@ const getBookingLocation = (booking) =>
   "Location unavailable";
 
 // --------------------------------------------------
-// Animation Variants
-// --------------------------------------------------
-
-const containerVariants = {
-  hidden: {},
-  visible: {
-    transition: {
-      staggerChildren: 0.07,
-    },
-  },
-};
-
-const itemVariants = {
-  hidden: {
-    opacity: 0,
-    y: 14,
-  },
-  visible: {
-    opacity: 1,
-    y: 0,
-    transition: {
-      duration: 0.4,
-      ease: [0.22, 1, 0.36, 1],
-    },
-  },
-};
-
-// --------------------------------------------------
 // Section Heading
 // --------------------------------------------------
 
@@ -151,7 +124,6 @@ function StatCard({ stat, loading, reduceMotion }) {
 
   return (
     <motion.article
-      variants={itemVariants}
       whileHover={
         reduceMotion
           ? undefined
@@ -279,7 +251,7 @@ function BookingStatus({ status }) {
 // Booking Item
 // --------------------------------------------------
 
-function BookingItem({ booking, index, reduceMotion }) {
+function BookingItem({ booking, index }) {
   const paymentStatus = String(
     booking.paymentStatus || ""
   ).toLowerCase();
@@ -289,23 +261,7 @@ function BookingItem({ booking, index, reduceMotion }) {
   const bookingId = getBookingId(booking, index);
 
   return (
-    <motion.article
-      initial={
-        reduceMotion
-          ? false
-          : {
-              opacity: 0,
-              y: 10,
-            }
-      }
-      animate={{
-        opacity: 1,
-        y: 0,
-      }}
-      transition={{
-        duration: 0.3,
-        delay: reduceMotion ? 0 : index * 0.06,
-      }}
+    <article
       className="
         px-5 py-5
         transition-colors duration-200
@@ -415,7 +371,7 @@ function BookingItem({ booking, index, reduceMotion }) {
       <div className="sr-only">
         Booking {bookingId}
       </div>
-    </motion.article>
+    </article>
   );
 }
 
@@ -513,8 +469,8 @@ function BookingError({ error, onRetry }) {
 
 function ExploreTurfsCard() {
   return (
-    <motion.section
-      variants={itemVariants}
+    <ScrollReveal
+      as="section"
       className="
         relative overflow-hidden
         rounded-2xl border border-green-100
@@ -566,7 +522,7 @@ function ExploreTurfsCard() {
           <ArrowRight size={15} />
         </Link>
       </div>
-    </motion.section>
+    </ScrollReveal>
   );
 }
 
@@ -576,8 +532,8 @@ function ExploreTurfsCard() {
 
 function BookingTipCard() {
   return (
-    <motion.section
-      variants={itemVariants}
+    <ScrollReveal
+      as="section"
       className="
         rounded-2xl border border-slate-200/80
         bg-white p-5 sm:p-6
@@ -618,7 +574,7 @@ function BookingTipCard() {
         Manage bookings
         <ArrowRight size={14} />
       </Link>
-    </motion.section>
+    </ScrollReveal>
   );
 }
 
@@ -818,27 +774,11 @@ const DashboardOverview = () => {
   });
 
   // ------------------------------------------------
-  // Animation Settings
-  // ------------------------------------------------
-
-  const pageAnimation = reduceMotion
-    ? {}
-    : {
-        initial: { opacity: 0, y: 10 },
-        animate: { opacity: 1, y: 0 },
-        transition: {
-          duration: 0.4,
-          ease: [0.22, 1, 0.36, 1],
-        },
-      };
-
-  // ------------------------------------------------
   // Render
   // ------------------------------------------------
 
   return (
-    <motion.main
-      {...pageAnimation}
+    <main
       className="
         mx-auto w-full max-w-[1500px]
         space-y-7 pb-8
@@ -849,7 +789,8 @@ const DashboardOverview = () => {
           PAGE HEADER
       ========================================== */}
 
-      <header
+      <ScrollReveal
+        as="header"
         className="
           flex flex-col gap-5
           border-b border-slate-200/70
@@ -913,13 +854,13 @@ const DashboardOverview = () => {
             className="text-slate-400 transition-colors group-hover:text-green-700"
           />
         </Link>
-      </header>
+      </ScrollReveal>
 
       {/* ==========================================
           STATISTICS
       ========================================== */}
 
-      <section aria-label="Booking statistics">
+      <ScrollReveal as="section" aria-label="Booking statistics">
         <div className="mb-4 flex items-center justify-between gap-3">
           <div>
             <h2 className="text-sm font-bold text-slate-900 sm:text-base">
@@ -937,10 +878,7 @@ const DashboardOverview = () => {
           </div>
         </div>
 
-        <motion.div
-          variants={containerVariants}
-          initial="hidden"
-          animate="visible"
+        <div
           className="
             grid grid-cols-1 gap-4
             sm:grid-cols-2
@@ -955,8 +893,8 @@ const DashboardOverview = () => {
               reduceMotion={reduceMotion}
             />
           ))}
-        </motion.div>
-      </section>
+        </div>
+      </ScrollReveal>
 
       {/* ==========================================
           MAIN CONTENT
@@ -971,10 +909,8 @@ const DashboardOverview = () => {
       >
         {/* Recent Bookings */}
 
-        <motion.section
-          variants={itemVariants}
-          initial={reduceMotion ? false : "hidden"}
-          animate="visible"
+        <ScrollReveal
+          as="section"
           className="
             min-w-0 overflow-hidden
             rounded-2xl border border-slate-200/80
@@ -1028,7 +964,6 @@ const DashboardOverview = () => {
                   key={getBookingId(booking, index)}
                   booking={booking}
                   index={index}
-                  reduceMotion={reduceMotion}
                 />
               ))}
             </div>
@@ -1052,22 +987,19 @@ const DashboardOverview = () => {
                 </Link>
               </div>
             )}
-        </motion.section>
+        </ScrollReveal>
 
         {/* Right Sidebar */}
 
-        <motion.aside
-          variants={containerVariants}
-          initial="hidden"
-          animate="visible"
+        <aside
           className="grid gap-5 sm:grid-cols-2 xl:grid-cols-1"
         >
           <ExploreTurfsCard />
 
           <BookingTipCard />
-        </motion.aside>
+        </aside>
       </section>
-    </motion.main>
+    </main>
   );
 };
 

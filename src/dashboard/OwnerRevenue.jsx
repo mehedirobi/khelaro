@@ -6,6 +6,7 @@ import {
   useMemo,
   useState,
 } from "react";
+import { motion, useReducedMotion } from "framer-motion";
 import {
   Wallet,
   TrendingUp,
@@ -18,6 +19,8 @@ import {
   AlertCircle,
   ArrowUpRight,
   Receipt,
+  Filter,
+  XCircle,
 } from "lucide-react";
 import toast from "react-hot-toast";
 
@@ -27,14 +30,54 @@ const API_URL = (
   import.meta.env.VITE_API_URL || "http://localhost:3000"
 ).replace(/\/+$/, "");
 
-const formatCurrency = (amount) =>
-  `৳${Number(amount || 0).toLocaleString("en-BD", {
-    maximumFractionDigits: 2,
-  })}`;
+const PAYMENT_STYLES = {
+  paid: "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/20 dark:bg-emerald-500/10 dark:text-emerald-300",
+  unpaid: "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-300",
+  pending: "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-300",
+  failed: "border-red-200 bg-red-50 text-red-700 dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-300",
+  refunded: "border-violet-200 bg-violet-50 text-violet-700 dark:border-violet-500/20 dark:bg-violet-500/10 dark:text-violet-300",
+  cancelled: "border-red-200 bg-red-50 text-red-700 dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-300",
+};
+
+const PAYMENT_OPTIONS = [
+  { value: "all", label: "All payments" },
+  { value: "paid", label: "Paid" },
+  { value: "unpaid", label: "Unpaid" },
+  { value: "pending", label: "Pending" },
+  { value: "failed", label: "Failed" },
+  { value: "refunded", label: "Refunded" },
+  { value: "cancelled", label: "Cancelled" },
+];
+
+const normalizeStatus = (status) =>
+  String(status || "unknown").toLowerCase().trim();
+
+const getAmount = (booking) => {
+  const amount = Number(
+    booking.price ?? booking.totalPrice ?? booking.amount ?? 0
+  );
+
+  return Number.isFinite(amount) ? amount : 0;
+};
+
+const getPaymentStatus = (booking) =>
+  normalizeStatus(booking.paymentStatus || "unpaid");
+
+const formatCurrency = (amount) => {
+  const value = Number(amount || 0);
+
+  return `৳${(Number.isFinite(value) ? value : 0).toLocaleString(
+    "en-BD",
+    {
+      maximumFractionDigits: 2,
+    }
+  )}`;
+};
 
 const formatDate = (value) => {
   if (!value) return "Date unavailable";
 
+  // Prevent date-only values from shifting to the previous day.
   if (/^\d{4}-\d{2}-\d{2}$/.test(String(value))) {
     const [year, month, day] = value.split("-").map(Number);
 
@@ -56,37 +99,255 @@ const formatDate = (value) => {
   }).format(date);
 };
 
-const getAmount = (booking) =>
-  Number(booking.price ?? booking.totalPrice ?? booking.amount ?? 0);
-
-const getPaymentStatus = (booking) =>
-  String(booking.paymentStatus || "unpaid").toLowerCase();
-
-const getStatusStyle = (status) => {
-  const styles = {
-    paid: "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300",
-    unpaid: "bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300",
-    pending: "bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300",
-    failed: "bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300",
-    refunded: "bg-purple-50 text-purple-700 dark:bg-purple-500/10 dark:text-purple-300",
-    cancelled: "bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300",
-    confirmed: "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300",
-  };
-
-  return (
-    styles[status] ||
-    "bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300"
-  );
-};
+const getPaymentStyle = (status) =>
+  PAYMENT_STYLES[normalizeStatus(status)] ||
+  "border-slate-200 bg-slate-50 text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300";
 
 const readError = async (response) => {
   try {
     const data = await response.json();
-    return data.message || data.error || "Failed to load revenue data.";
+
+    return (
+      data.message ||
+      data.error ||
+      "Failed to load revenue data."
+    );
   } catch {
     return "Failed to load revenue data.";
   }
 };
+
+/* ----------------------------------
+   Reusable reveal animation
+---------------------------------- */
+
+const Reveal = ({
+  children,
+  className = "",
+  delay = 0,
+  ...props
+}) => {
+  const shouldReduceMotion = useReducedMotion();
+
+  return (
+    <motion.div
+      {...props}
+      className={className}
+      initial={
+        shouldReduceMotion
+          ? false
+          : {
+              opacity: 0,
+              y: -20,
+            }
+      }
+      whileInView={{
+        opacity: 1,
+        y: 0,
+      }}
+      viewport={{
+        once: true,
+        amount: 0.08,
+      }}
+      transition={
+        shouldReduceMotion
+          ? { duration: 0 }
+          : {
+              duration: 0.5,
+              delay,
+              ease: [0.22, 1, 0.36, 1],
+            }
+      }
+    >
+      {children}
+    </motion.div>
+  );
+};
+
+/* ----------------------------------
+   Loading state
+---------------------------------- */
+
+const RevenueLoader = () => (
+  <div className="flex min-h-[360px] flex-col items-center justify-center px-4">
+    <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-50 dark:bg-emerald-500/10">
+      <Loader2
+        size={25}
+        className="animate-spin text-emerald-600"
+      />
+    </div>
+
+    <h2 className="mt-5 text-base font-semibold text-slate-900 dark:text-white">
+      Loading revenue
+    </h2>
+
+    <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+      Please wait while we fetch your revenue information.
+    </p>
+  </div>
+);
+
+/* ----------------------------------
+   Stat card
+---------------------------------- */
+
+const StatCard = ({
+  title,
+  value,
+  description,
+  icon: Icon,
+  iconStyle,
+  delay = 0,
+}) => (
+  <Reveal
+    delay={delay}
+    className="h-full"
+  >
+    <article className="group h-full rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition duration-300 hover:-translate-y-1 hover:border-emerald-200 hover:shadow-lg hover:shadow-slate-200/50 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-emerald-500/30 dark:hover:shadow-none sm:p-6">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-sm font-medium text-slate-500 dark:text-slate-400">
+            {title}
+          </p>
+
+          <p className="mt-3 break-words text-2xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-3xl">
+            {value}
+          </p>
+
+          <p className="mt-2 text-xs leading-5 text-slate-400 dark:text-slate-500">
+            {description}
+          </p>
+        </div>
+
+        <div
+          className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl transition duration-300 group-hover:scale-105 ${iconStyle}`}
+        >
+          <Icon size={21} />
+        </div>
+      </div>
+    </article>
+  </Reveal>
+);
+
+/* ----------------------------------
+   Empty state
+---------------------------------- */
+
+const EmptyState = ({
+  hasBookings,
+  onClear,
+}) => (
+  <div className="py-12 text-center">
+    <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 text-slate-400 dark:bg-slate-800 dark:text-slate-500">
+      <Receipt size={25} />
+    </div>
+
+    <h3 className="mt-4 font-semibold text-slate-900 dark:text-white">
+      {hasBookings
+        ? "No matching payment records"
+        : "No payment records yet"}
+    </h3>
+
+    <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-slate-500 dark:text-slate-400">
+      {hasBookings
+        ? "Try changing your search term or payment status filter."
+        : "Payment information for your customer bookings will appear here."}
+    </p>
+
+    {hasBookings && (
+      <button
+        type="button"
+        onClick={onClear}
+        className="mt-4 inline-flex items-center gap-2 rounded-xl bg-emerald-50 px-4 py-2.5 text-sm font-semibold text-emerald-700 transition hover:bg-emerald-100 dark:bg-emerald-500/10 dark:text-emerald-400 dark:hover:bg-emerald-500/20"
+      >
+        <XCircle size={15} />
+        Clear filters
+      </button>
+    )}
+  </div>
+);
+
+/* ----------------------------------
+   Payment history item
+---------------------------------- */
+
+const PaymentItem = ({
+  booking,
+  index,
+}) => {
+  const paymentStatus = getPaymentStatus(booking);
+
+  return (
+    <Reveal delay={Math.min(index * 0.035, 0.14)}>
+      <div className="group flex flex-col justify-between gap-4 border-b border-slate-100 py-5 transition-colors last:border-b-0 hover:bg-slate-50/70 dark:border-slate-800 dark:hover:bg-slate-800/30 sm:flex-row sm:items-center sm:px-3">
+        {/* Customer and turf information */}
+
+        <div className="flex min-w-0 items-start gap-3">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400">
+            <Receipt size={19} />
+          </div>
+
+          <div className="min-w-0">
+            <h3 className="break-words text-sm font-semibold text-slate-900 dark:text-white">
+              {booking.turfName || "Turf Booking"}
+            </h3>
+
+            <p className="mt-1 break-all text-sm text-slate-500 dark:text-slate-400">
+              {booking.userName ||
+                booking.userEmail ||
+                "Customer"}
+            </p>
+
+            <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-400 dark:text-slate-500">
+              <span>{formatDate(booking.date || booking.createdAt)}</span>
+
+              {booking.startTime && (
+                <>
+                  <span className="h-1 w-1 rounded-full bg-slate-300" />
+                  <span>{booking.startTime}</span>
+                </>
+              )}
+
+              {booking._id && (
+                <>
+                  <span className="h-1 w-1 rounded-full bg-slate-300" />
+                  <span className="max-w-[160px] truncate">
+                    ID: {booking._id}
+                  </span>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Amount and payment status */}
+
+        <div className="flex items-center justify-between gap-4 border-t border-slate-100 pt-3 sm:justify-end sm:border-0 sm:pt-0 dark:border-slate-800">
+          <div className="sm:text-right">
+            <p className="text-lg font-bold text-slate-900 dark:text-white">
+              {formatCurrency(getAmount(booking))}
+            </p>
+
+            <span
+              className={`mt-1 inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-semibold capitalize ${getPaymentStyle(paymentStatus)}`}
+            >
+              {paymentStatus}
+            </span>
+          </div>
+
+          <ArrowUpRight
+            size={17}
+            className="shrink-0 text-slate-300 transition group-hover:text-emerald-600 dark:text-slate-600 dark:group-hover:text-emerald-400"
+          />
+        </div>
+      </div>
+    </Reveal>
+  );
+};
+
+/* ==================================
+   Main component
+================================== */
 
 const OwnerRevenue = () => {
   const { currentUser } = useContext(AuthContext);
@@ -94,115 +355,201 @@ const OwnerRevenue = () => {
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+
   const [refreshKey, setRefreshKey] = useState(0);
   const [search, setSearch] = useState("");
   const [paymentFilter, setPaymentFilter] = useState("all");
 
-  const fetchRevenue = useCallback(async (signal) => {
-    if (!currentUser?.email) {
-      setBookings([]);
-      setError("Please sign in to view your revenue.");
-      setLoading(false);
-      return;
-    }
+  /* ----------------------------------
+     Fetch revenue data
+  ---------------------------------- */
 
-    setLoading(true);
-    setError("");
-
-    try {
-      const turfResponse = await fetch(
-        `${API_URL}/owner/turfs/${encodeURIComponent(currentUser.email)}`,
-        { signal }
-      );
-
-      if (!turfResponse.ok) {
-        throw new Error(await readError(turfResponse));
-      }
-
-      const turfs = await turfResponse.json();
-
-      if (!Array.isArray(turfs)) {
-        throw new Error("The server returned an invalid turf list.");
-      }
-
-      if (turfs.length === 0) {
+  const fetchRevenue = useCallback(
+    async (signal) => {
+      if (!currentUser?.email) {
         setBookings([]);
+        setError("Please sign in to view your revenue.");
+        setLoading(false);
         return;
       }
 
-      const results = await Promise.allSettled(
-        turfs.map(async (turf) => {
-          const response = await fetch(
-            `${API_URL}/bookings/turf/${encodeURIComponent(turf._id)}`,
-            { signal }
-          );
+      setLoading(true);
+      setError("");
 
-          if (!response.ok) {
-            throw new Error(
-              `Could not load bookings for ${turf.name || "a turf"}.`
+      try {
+        // Get the current owner's turfs.
+
+        const turfResponse = await fetch(
+          `${API_URL}/owner/turfs/${encodeURIComponent(
+            currentUser.email
+          )}`,
+          { signal }
+        );
+
+        if (!turfResponse.ok) {
+          throw new Error(await readError(turfResponse));
+        }
+
+        const turfs = await turfResponse.json();
+
+        if (!Array.isArray(turfs)) {
+          throw new Error(
+            "The server returned an invalid turf list."
+          );
+        }
+
+        if (signal?.aborted) return;
+
+        if (turfs.length === 0) {
+          setBookings([]);
+          return;
+        }
+
+        const validTurfs = turfs.filter(
+          (turf) => turf?._id
+        );
+
+        if (validTurfs.length === 0) {
+          setBookings([]);
+          return;
+        }
+
+        // Fetch bookings for each owner turf.
+
+        const results = await Promise.allSettled(
+          validTurfs.map(async (turf) => {
+            const response = await fetch(
+              `${API_URL}/bookings/turf/${encodeURIComponent(
+                turf._id
+              )}`,
+              { signal }
+            );
+
+            if (!response.ok) {
+              throw new Error(
+                `Could not load bookings for ${
+                  turf.name || "a turf"
+                }.`
+              );
+            }
+
+            const data = await response.json();
+
+            if (!Array.isArray(data)) {
+              throw new Error(
+                "Invalid booking data received."
+              );
+            }
+
+            return data.map((booking) => ({
+              ...booking,
+              turfName:
+                booking.turfName ||
+                turf.name ||
+                "Turf Booking",
+              turfId: booking.turfId || turf._id,
+            }));
+          })
+        );
+
+        if (signal?.aborted) return;
+
+        const allBookings = [];
+        let failedCount = 0;
+        let successfulCount = 0;
+
+        results.forEach((result) => {
+          if (result.status === "fulfilled") {
+            successfulCount += 1;
+            allBookings.push(...result.value);
+          } else if (
+            result.reason?.name !== "AbortError"
+          ) {
+            failedCount += 1;
+
+            console.error(
+              "Revenue booking request failed:",
+              result.reason
             );
           }
+        });
 
-          const data = await response.json();
+        // Do not present an empty revenue report if all
+        // booking requests failed.
 
-          if (!Array.isArray(data)) {
-            throw new Error("Invalid booking data received.");
-          }
+        if (
+          successfulCount === 0 &&
+          failedCount > 0
+        ) {
+          throw new Error(
+            "Unable to load bookings for your turfs. Please try again."
+          );
+        }
 
-          return data.map((booking) => ({
-            ...booking,
-            turfName: booking.turfName || turf.name || "Turf Booking",
-            turfId: booking.turfId || turf._id,
-          }));
-        })
-      );
+        // Deduplicate bookings.
 
-      const allBookings = [];
-      let failedCount = 0;
+        const uniqueBookings = [
+          ...new Map(
+            allBookings.map((booking, index) => [
+              booking._id ||
+                `${booking.turfId}-${booking.date}-${booking.startTime}-${index}`,
+              booking,
+            ])
+          ).values(),
+        ];
 
-      for (const result of results) {
-        if (result.status === "fulfilled") {
-          allBookings.push(...result.value);
-        } else if (result.reason?.name !== "AbortError") {
-          failedCount += 1;
-          console.error("Revenue booking request failed:", result.reason);
+        // Sort newest records first.
+
+        uniqueBookings.sort((a, b) => {
+          const dateA = new Date(
+            a.createdAt || a.date || 0
+          ).getTime();
+
+          const dateB = new Date(
+            b.createdAt || b.date || 0
+          ).getTime();
+
+          return (
+            (Number.isFinite(dateB) ? dateB : 0) -
+            (Number.isFinite(dateA) ? dateA : 0)
+          );
+        });
+
+        setBookings(uniqueBookings);
+
+        if (failedCount > 0) {
+          const message =
+            `${failedCount} turf booking request(s) failed. ` +
+            "Some revenue figures may be incomplete.";
+
+          setError(message);
+          toast.error(message);
+        }
+      } catch (err) {
+        if (
+          err.name === "AbortError" ||
+          signal?.aborted
+        ) {
+          return;
+        }
+
+        console.error("Owner revenue error:", err);
+
+        setError(
+          err.message || "Failed to load revenue."
+        );
+
+        toast.error(
+          err.message || "Failed to load revenue."
+        );
+      } finally {
+        if (!signal?.aborted) {
+          setLoading(false);
         }
       }
-
-      const uniqueBookings = [
-        ...new Map(
-          allBookings.map((booking, index) => [
-            booking._id || `${booking.turfId}-${index}`,
-            booking,
-          ])
-        ).values(),
-      ];
-
-      uniqueBookings.sort(
-        (a, b) =>
-          new Date(b.createdAt || b.date || 0).getTime() -
-          new Date(a.createdAt || a.date || 0).getTime()
-      );
-
-      setBookings(uniqueBookings);
-
-      if (failedCount > 0) {
-        toast.error(
-          `${failedCount} turf booking request(s) failed to load. Some figures may be incomplete.`
-        );
-      }
-    } catch (err) {
-      if (err.name === "AbortError") return;
-
-      console.error("Owner revenue error:", err);
-      setError(err.message || "Failed to load revenue.");
-      toast.error(err.message || "Failed to load revenue.");
-    } finally {
-      if (!signal?.aborted) {
-        setLoading(false);
-      }
-    }
-  }, [currentUser?.email]);
+    },
+    [currentUser?.email]
+  );
 
   useEffect(() => {
     const controller = new AbortController();
@@ -212,39 +559,60 @@ const OwnerRevenue = () => {
     return () => controller.abort();
   }, [fetchRevenue, refreshKey]);
 
+  /* ----------------------------------
+     Refresh
+  ---------------------------------- */
+
+  const handleRefresh = () => {
+    setRefreshKey((previous) => previous + 1);
+  };
+
+  /* ----------------------------------
+     Revenue calculations
+  ---------------------------------- */
+
   const stats = useMemo(() => {
     const paidBookings = bookings.filter(
       (booking) =>
         getPaymentStatus(booking) === "paid" &&
-        booking.status !== "cancelled"
+        normalizeStatus(booking.status) !== "cancelled"
     );
 
     const confirmedBookings = bookings.filter(
-      (booking) => booking.status === "confirmed"
+      (booking) =>
+        normalizeStatus(booking.status) === "confirmed"
     );
 
     const cancelledBookings = bookings.filter(
-      (booking) => booking.status === "cancelled"
+      (booking) =>
+        normalizeStatus(booking.status) === "cancelled"
     );
 
-    const unpaidConfirmedBookings = confirmedBookings.filter(
-      (booking) => getPaymentStatus(booking) !== "paid"
-    );
+    const unpaidConfirmedBookings =
+      confirmedBookings.filter(
+        (booking) =>
+          getPaymentStatus(booking) !== "paid"
+      );
 
     const totalPaidRevenue = paidBookings.reduce(
-      (total, booking) => total + getAmount(booking),
+      (total, booking) =>
+        total + getAmount(booking),
       0
     );
 
-    const confirmedBookingValue = confirmedBookings.reduce(
-      (total, booking) => total + getAmount(booking),
-      0
-    );
+    const confirmedBookingValue =
+      confirmedBookings.reduce(
+        (total, booking) =>
+          total + getAmount(booking),
+        0
+      );
 
-    const unpaidConfirmedValue = unpaidConfirmedBookings.reduce(
-      (total, booking) => total + getAmount(booking),
-      0
-    );
+    const unpaidConfirmedValue =
+      unpaidConfirmedBookings.reduce(
+        (total, booking) =>
+          total + getAmount(booking),
+        0
+      );
 
     return {
       totalPaidRevenue,
@@ -257,6 +625,10 @@ const OwnerRevenue = () => {
     };
   }, [bookings]);
 
+  /* ----------------------------------
+     Search and payment filter
+  ---------------------------------- */
+
   const filteredBookings = useMemo(() => {
     const query = search.trim().toLowerCase();
 
@@ -264,316 +636,440 @@ const OwnerRevenue = () => {
       const paymentStatus = getPaymentStatus(booking);
 
       const matchesPayment =
-        paymentFilter === "all" || paymentStatus === paymentFilter;
+        paymentFilter === "all" ||
+        paymentStatus === paymentFilter;
+
+      const searchableText = [
+        booking.turfName,
+        booking.turfLocation,
+        booking.userName,
+        booking.userEmail,
+        booking.userPhone,
+        booking._id,
+        booking.date,
+        booking.startTime,
+        booking.endTime,
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
 
       const matchesSearch =
-        !query ||
-        [
-          booking.turfName,
-          booking.userName,
-          booking.userEmail,
-          booking._id,
-          booking.date,
-        ]
-          .filter(Boolean)
-          .join(" ")
-          .toLowerCase()
-          .includes(query);
+        !query || searchableText.includes(query);
 
       return matchesPayment && matchesSearch;
     });
   }, [bookings, search, paymentFilter]);
 
+  /* ----------------------------------
+     Stat card data
+  ---------------------------------- */
+
   const statCards = [
     {
       title: "Total Paid Revenue",
       value: formatCurrency(stats.totalPaidRevenue),
-      description: "Recorded paid bookings",
+      description: "Paid bookings excluding cancellations",
       icon: Wallet,
-      iconStyle: "bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400",
+      iconStyle:
+        "bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400",
     },
     {
       title: "Paid Bookings",
       value: stats.paidCount,
       description: "Bookings marked as paid",
       icon: CheckCircle2,
-      iconStyle: "bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-400",
+      iconStyle:
+        "bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-400",
     },
     {
       title: "Confirmed Bookings",
       value: stats.confirmedCount,
-      description: "Bookings currently confirmed",
+      description: "Currently confirmed reservations",
       icon: CalendarDays,
-      iconStyle: "bg-violet-50 text-violet-600 dark:bg-violet-500/10 dark:text-violet-400",
+      iconStyle:
+        "bg-violet-50 text-violet-600 dark:bg-violet-500/10 dark:text-violet-400",
     },
     {
       title: "Unpaid Confirmed Value",
       value: formatCurrency(stats.unpaidConfirmedValue),
       description: "Confirmed bookings not marked paid",
       icon: Clock3,
-      iconStyle: "bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-400",
+      iconStyle:
+        "bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-400",
     },
   ];
 
+  /* ----------------------------------
+     Initial loading
+  ---------------------------------- */
+
   if (loading && bookings.length === 0) {
-    return (
-      <div className="flex min-h-[360px] items-center justify-center">
-        <div className="flex items-center gap-3 text-sm text-gray-500 dark:text-gray-400">
-          <Loader2 size={20} className="animate-spin text-emerald-600" />
-          Loading revenue data...
-        </div>
-      </div>
-    );
+    return <RevenueLoader />;
   }
+
+  /* ----------------------------------
+     Full error state
+  ---------------------------------- */
 
   if (error && bookings.length === 0) {
     return (
-      <div className="rounded-2xl border border-gray-200 bg-white p-8 text-center dark:border-gray-800 dark:bg-gray-900">
-        <AlertCircle className="mx-auto text-red-500" size={32} />
-        <h2 className="mt-4 text-lg font-semibold text-gray-900 dark:text-white">
-          Unable to load revenue
-        </h2>
-        <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">
-          {error}
-        </p>
-        <button
-          type="button"
-          onClick={() => setRefreshKey((value) => value + 1)}
-          className="mt-5 inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700"
-        >
-          <RefreshCw size={16} />
-          Try again
-        </button>
+      <div className="flex min-h-[360px] items-center justify-center">
+        <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm dark:border-slate-800 dark:bg-slate-900">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-red-50 text-red-500 dark:bg-red-500/10">
+            <AlertCircle size={27} />
+          </div>
+
+          <h2 className="mt-5 text-lg font-bold text-slate-900 dark:text-white">
+            Unable to load revenue
+          </h2>
+
+          <p className="mt-2 text-sm leading-6 text-slate-500 dark:text-slate-400">
+            {error}
+          </p>
+
+          <button
+            type="button"
+            onClick={handleRefresh}
+            className="mt-6 inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-emerald-700 active:scale-[0.98]"
+          >
+            <RefreshCw size={16} />
+            Try again
+          </button>
+        </div>
       </div>
     );
   }
 
+  /* ==================================
+     Render
+  ================================== */
+
   return (
-    <section className="space-y-6">
+    <section className="space-y-7 sm:space-y-8">
       {/* Header */}
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-gray-900 dark:text-white">
-            Revenue
-          </h1>
-          <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-            Track paid bookings and outstanding confirmed booking value.
-          </p>
+
+      <Reveal>
+        <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="h-2 w-2 rounded-full bg-emerald-500" />
+
+              <span className="text-xs font-semibold uppercase tracking-[0.16em] text-emerald-600 dark:text-emerald-400">
+                Owner Dashboard
+              </span>
+            </div>
+
+            <h1 className="mt-2 text-2xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-3xl">
+              Revenue Overview
+            </h1>
+
+            <p className="mt-2 max-w-xl text-sm leading-6 text-slate-500 dark:text-slate-400">
+              Track paid bookings, outstanding payments and
+              the financial activity of your turfs.
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleRefresh}
+            disabled={loading}
+            className="inline-flex min-h-11 items-center justify-center gap-2 self-start rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition duration-200 hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 sm:self-center dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-emerald-500/30 dark:hover:bg-emerald-500/10 dark:hover:text-emerald-400"
+          >
+            <RefreshCw
+              size={16}
+              className={loading ? "animate-spin" : ""}
+            />
+            Refresh
+          </button>
         </div>
+      </Reveal>
 
-        <button
-          type="button"
-          onClick={() => setRefreshKey((value) => value + 1)}
-          disabled={loading}
-          className="inline-flex items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 disabled:opacity-60 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200 dark:hover:bg-gray-800"
+      {/* Partial API error */}
+
+      {error && bookings.length > 0 && (
+        <div
+          role="alert"
+          className="flex flex-col gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 sm:flex-row sm:items-center sm:justify-between dark:border-amber-500/20 dark:bg-amber-500/10"
         >
-          <RefreshCw
-            size={16}
-            className={loading ? "animate-spin" : ""}
-          />
-          Refresh
-        </button>
-      </div>
+          <div className="flex items-start gap-3">
+            <AlertCircle
+              size={19}
+              className="mt-0.5 shrink-0 text-amber-600 dark:text-amber-400"
+            />
 
-      {error && (
-        <div className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-200">
-          <AlertCircle size={18} className="mt-0.5 shrink-0" />
-          <p>{error} Displayed figures may be incomplete.</p>
+            <p className="text-sm leading-6 text-amber-800 dark:text-amber-300">
+              {error}
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleRefresh}
+            className="shrink-0 text-left text-sm font-semibold text-amber-700 hover:underline dark:text-amber-300"
+          >
+            Try again
+          </button>
         </div>
       )}
 
-      {/* Stats */}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {statCards.map(({ title, value, description, icon: Icon, iconStyle }) => (
-          <article
-            key={title}
-            className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-gray-900"
-          >
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <p className="text-sm text-gray-500 dark:text-gray-400">
-                  {title}
-                </p>
-                <p className="mt-3 break-words text-2xl font-bold text-gray-900 dark:text-white">
-                  {value}
-                </p>
-              </div>
-              <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${iconStyle}`}>
-                <Icon size={21} />
-              </div>
-            </div>
-            <p className="mt-3 text-xs text-gray-400 dark:text-gray-500">
-              {description}
-            </p>
-          </article>
+      {/* Statistics */}
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {statCards.map((card, index) => (
+          <StatCard
+            key={card.title}
+            {...card}
+            delay={index * 0.06}
+          />
         ))}
       </div>
 
       {/* Revenue summary */}
-      <article className="rounded-2xl border border-gray-200 bg-white p-5 sm:p-6 dark:border-gray-800 dark:bg-gray-900">
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400">
-            <TrendingUp size={20} />
-          </div>
-          <div>
-            <h2 className="font-semibold text-gray-900 dark:text-white">
-              Revenue Summary
-            </h2>
-            <p className="text-sm text-gray-500 dark:text-gray-400">
-              Calculated from the booking records returned by the backend.
-            </p>
-          </div>
-        </div>
 
-        <div className="mt-6 grid gap-4 sm:grid-cols-2">
-          <div className="rounded-xl bg-gray-50 p-4 dark:bg-gray-800/70">
-            <p className="text-sm text-gray-500 dark:text-gray-400">
-              Total Paid Revenue
-            </p>
-            <p className="mt-2 text-xl font-bold text-emerald-700 dark:text-emerald-400">
-              {formatCurrency(stats.totalPaidRevenue)}
-            </p>
-            <p className="mt-1 text-xs text-gray-400">
-              Excludes bookings marked cancelled.
-            </p>
-          </div>
+      <Reveal>
+        <article className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+          <div className="border-b border-slate-100 p-5 dark:border-slate-800 sm:p-6">
+            <div className="flex items-center gap-3">
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400">
+                <TrendingUp size={21} />
+              </div>
 
-          <div className="rounded-xl bg-gray-50 p-4 dark:bg-gray-800/70">
-            <p className="text-sm text-gray-500 dark:text-gray-400">
-              Confirmed Booking Value
-            </p>
-            <p className="mt-2 text-xl font-bold text-gray-900 dark:text-white">
-              {formatCurrency(stats.confirmedBookingValue)}
-            </p>
-            <p className="mt-1 text-xs text-gray-400">
-              Total value of confirmed bookings, whether paid or unpaid.
-            </p>
-          </div>
-        </div>
+              <div>
+                <h2 className="font-bold text-slate-900 dark:text-white">
+                  Revenue Summary
+                </h2>
 
-        <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2 border-t border-gray-100 pt-4 text-sm dark:border-gray-800">
-          <p className="text-gray-500 dark:text-gray-400">
-            Cancelled bookings:{" "}
-            <span className="font-semibold text-gray-900 dark:text-white">
-              {stats.cancelledCount}
-            </span>
-          </p>
-          <p className="text-gray-500 dark:text-gray-400">
-            Total bookings:{" "}
-            <span className="font-semibold text-gray-900 dark:text-white">
-              {stats.totalBookings}
-            </span>
-          </p>
-        </div>
-      </article>
-
-      {/* Booking payment history */}
-      <article className="rounded-2xl border border-gray-200 bg-white p-5 sm:p-6 dark:border-gray-800 dark:bg-gray-900">
-        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-400">
-              <Receipt size={20} />
+                <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                  Financial overview based on booking records.
+                </p>
+              </div>
             </div>
-            <div>
-              <h2 className="font-semibold text-gray-900 dark:text-white">
-                Booking Payment History
-              </h2>
-              <p className="text-sm text-gray-500 dark:text-gray-400">
-                Payment status for your turf bookings.
+          </div>
+
+          <div className="grid gap-4 p-5 sm:grid-cols-2 sm:p-6">
+            <div className="rounded-2xl border border-emerald-100 bg-emerald-50/70 p-5 dark:border-emerald-500/15 dark:bg-emerald-500/5">
+              <div className="flex items-center gap-2 text-sm font-medium text-emerald-700 dark:text-emerald-400">
+                <Wallet size={17} />
+                Total Paid Revenue
+              </div>
+
+              <p className="mt-3 text-2xl font-bold tracking-tight text-emerald-800 dark:text-emerald-300 sm:text-3xl">
+                {formatCurrency(stats.totalPaidRevenue)}
+              </p>
+
+              <p className="mt-2 text-xs leading-5 text-emerald-700/70 dark:text-emerald-400/70">
+                Amount from bookings marked as paid, excluding
+                cancelled bookings.
+              </p>
+            </div>
+
+            <div className="rounded-2xl border border-slate-200 bg-slate-50 p-5 dark:border-slate-700 dark:bg-slate-800/70">
+              <div className="flex items-center gap-2 text-sm font-medium text-slate-600 dark:text-slate-300">
+                <CalendarCheck size={17} />
+                Confirmed Booking Value
+              </div>
+
+              <p className="mt-3 text-2xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-3xl">
+                {formatCurrency(stats.confirmedBookingValue)}
+              </p>
+
+              <p className="mt-2 text-xs leading-5 text-slate-500 dark:text-slate-400">
+                Total value of all currently confirmed bookings.
               </p>
             </div>
           </div>
 
-          <span className="text-sm text-gray-500 dark:text-gray-400">
-            {filteredBookings.length} record(s)
-          </span>
-        </div>
+          {/* Additional summary */}
 
-        <div className="mt-5 flex flex-col gap-3 sm:flex-row">
-          <div className="relative flex-1">
-            <Search
-              size={17}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
-            />
-            <input
-              type="search"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search turf or customer..."
-              className="w-full rounded-xl border border-gray-200 bg-gray-50 py-3 pl-10 pr-4 text-sm text-gray-900 outline-none focus:border-emerald-500 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
-            />
+          <div className="grid grid-cols-2 divide-x divide-slate-100 border-t border-slate-100 dark:divide-slate-800 dark:border-slate-800 sm:grid-cols-3">
+            <div className="p-4 sm:p-5">
+              <p className="text-xs text-slate-400 dark:text-slate-500">
+                Unpaid Confirmed
+              </p>
+
+              <p className="mt-1 text-lg font-bold text-amber-600 dark:text-amber-400">
+                {formatCurrency(stats.unpaidConfirmedValue)}
+              </p>
+            </div>
+
+            <div className="p-4 sm:p-5">
+              <p className="text-xs text-slate-400 dark:text-slate-500">
+                Cancelled Bookings
+              </p>
+
+              <p className="mt-1 text-lg font-bold text-red-600 dark:text-red-400">
+                {stats.cancelledCount}
+              </p>
+            </div>
+
+            <div className="col-span-2 border-t border-slate-100 p-4 dark:border-slate-800 sm:col-span-1 sm:border-l sm:border-t-0 sm:p-5">
+              <p className="text-xs text-slate-400 dark:text-slate-500">
+                Total Bookings
+              </p>
+
+              <p className="mt-1 text-lg font-bold text-slate-900 dark:text-white">
+                {stats.totalBookings}
+              </p>
+            </div>
+          </div>
+        </article>
+      </Reveal>
+
+      {/* Payment history */}
+
+      <Reveal>
+        <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-6">
+          {/* Section heading */}
+
+          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+            <div className="flex items-center gap-3">
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-400">
+                <Receipt size={20} />
+              </div>
+
+              <div>
+                <h2 className="font-bold text-slate-900 dark:text-white">
+                  Payment History
+                </h2>
+
+                <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                  Review payment records for your turf bookings.
+                </p>
+              </div>
+            </div>
+
+            <span className="inline-flex w-fit items-center rounded-full bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+              {filteredBookings.length} records
+            </span>
           </div>
 
-          <select
-            value={paymentFilter}
-            onChange={(event) => setPaymentFilter(event.target.value)}
-            aria-label="Filter by payment status"
-            className="rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-700 outline-none focus:border-emerald-500 dark:border-gray-700 dark:bg-gray-800 dark:text-white sm:min-w-40"
-          >
-            <option value="all">All payments</option>
-            <option value="paid">Paid</option>
-            <option value="unpaid">Unpaid</option>
-            <option value="pending">Pending</option>
-            <option value="failed">Failed</option>
-            <option value="refunded">Refunded</option>
-          </select>
-        </div>
+          {/* Search and filter */}
 
-        {filteredBookings.length === 0 ? (
-          <div className="py-10 text-center">
-            <Receipt className="mx-auto text-gray-300 dark:text-gray-600" size={30} />
-            <p className="mt-3 font-medium text-gray-700 dark:text-gray-200">
-              No payment records found
+          <div className="mt-6 flex flex-col gap-3 lg:flex-row">
+            <div className="relative min-w-0 flex-1">
+              <Search
+                size={18}
+                className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
+              />
+
+              <input
+                type="search"
+                value={search}
+                onChange={(event) =>
+                  setSearch(event.target.value)
+                }
+                placeholder="Search turf, customer or booking ID..."
+                aria-label="Search payment records"
+                className="h-12 w-full rounded-xl border border-slate-200 bg-slate-50 pl-11 pr-4 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:bg-white focus:ring-4 focus:ring-emerald-500/10 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:focus:border-emerald-500 dark:focus:bg-slate-800"
+              />
+            </div>
+
+            <div className="relative lg:w-48 lg:shrink-0">
+              <select
+                value={paymentFilter}
+                onChange={(event) =>
+                  setPaymentFilter(event.target.value)
+                }
+                aria-label="Filter by payment status"
+                className="h-12 w-full appearance-none rounded-xl border border-slate-200 bg-slate-50 px-4 pr-10 text-sm font-medium text-slate-700 outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              >
+                {PAYMENT_OPTIONS.map((option) => (
+                  <option
+                    key={option.value}
+                    value={option.value}
+                  >
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+
+              <Filter
+                size={16}
+                className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400"
+              />
+            </div>
+          </div>
+
+          {/* Result information */}
+
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+            <p className="text-xs text-slate-400 dark:text-slate-500">
+              Showing{" "}
+              <span className="font-semibold text-slate-600 dark:text-slate-300">
+                {filteredBookings.length}
+              </span>{" "}
+              of{" "}
+              <span className="font-semibold text-slate-600 dark:text-slate-300">
+                {bookings.length}
+              </span>{" "}
+              records
             </p>
-            <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-              Try changing the search term or payment filter.
+
+            {(search || paymentFilter !== "all") && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearch("");
+                  setPaymentFilter("all");
+                }}
+                className="text-xs font-semibold text-emerald-600 transition hover:text-emerald-700 dark:text-emerald-400"
+              >
+                Reset filters
+              </button>
+            )}
+          </div>
+
+          {/* Records */}
+
+          <div className="mt-3">
+            {filteredBookings.length === 0 ? (
+              <EmptyState
+                hasBookings={bookings.length > 0}
+                onClear={() => {
+                  setSearch("");
+                  setPaymentFilter("all");
+                }}
+              />
+            ) : (
+              <div className="divide-y divide-slate-100 dark:divide-slate-800">
+                {filteredBookings.map((booking, index) => (
+                  <PaymentItem
+                    key={
+                      booking._id ||
+                      `${booking.turfId}-${index}`
+                    }
+                    booking={booking}
+                    index={index}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
+        </article>
+      </Reveal>
+
+      {/* Footer note */}
+
+      <Reveal>
+        <div className="flex flex-col gap-3 rounded-2xl border border-emerald-100 bg-emerald-50/70 p-4 sm:flex-row sm:items-center dark:border-emerald-500/15 dark:bg-emerald-500/5">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400">
+            <CheckCircle2 size={19} />
+          </div>
+
+          <div>
+            <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">
+              Keep your payment records accurate
+            </p>
+
+            <p className="mt-1 text-xs leading-5 text-slate-500 dark:text-slate-400">
+              Revenue figures are calculated from booking payment
+              statuses returned by your backend. Actual collected
+              earnings require verified payment records.
             </p>
           </div>
-        ) : (
-          <div className="mt-5 divide-y divide-gray-100 dark:divide-gray-800">
-            {filteredBookings.map((booking, index) => {
-              const paymentStatus = getPaymentStatus(booking);
-
-              return (
-                <div
-                  key={booking._id || `${booking.turfId}-${index}`}
-                  className="flex flex-col justify-between gap-3 py-4 sm:flex-row sm:items-center"
-                >
-                  <div className="min-w-0">
-                    <p className="break-words font-medium text-gray-900 dark:text-white">
-                      {booking.turfName || "Turf Booking"}
-                    </p>
-                    <p className="mt-1 break-all text-sm text-gray-500 dark:text-gray-400">
-                      {booking.userName || booking.userEmail || "Customer"}
-                    </p>
-                    <p className="mt-1 text-xs text-gray-400">
-                      {formatDate(booking.date || booking.createdAt)}
-                      {booking.startTime ? ` · ${booking.startTime}` : ""}
-                    </p>
-                  </div>
-
-                  <div className="flex items-center justify-between gap-4 sm:justify-end">
-                    <div className="sm:text-right">
-                      <p className="font-semibold text-gray-900 dark:text-white">
-                        {formatCurrency(getAmount(booking))}
-                      </p>
-                      <span
-                        className={`mt-1 inline-flex rounded-full px-2.5 py-1 text-xs font-semibold capitalize ${getStatusStyle(paymentStatus)}`}
-                      >
-                        {paymentStatus}
-                      </span>
-                    </div>
-                    <ArrowUpRight
-                      size={17}
-                      className="shrink-0 text-gray-300 dark:text-gray-600"
-                    />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </article>
+        </div>
+      </Reveal>
     </section>
   );
 };

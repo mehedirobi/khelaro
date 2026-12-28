@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { ArrowRight, Sparkles } from "lucide-react";
 import TurfCard from "./TurfCard";
+import ScrollReveal from "./ScrollReveal";
 import { turfs } from "../data/turfs";
 
 const FeaturedTurfs = () => {
@@ -59,15 +60,9 @@ const FeaturedTurfs = () => {
         {/* Turf cards */}
         <div className="mt-10 grid gap-6 md:grid-cols-2 lg:mt-12 lg:grid-cols-3 lg:gap-7">
           {featuredTurfs.map((turf, index) => (
-            <div
-              key={turf.id}
-              className="featured-turf-card"
-              style={{
-                animationDelay: `${index * 100}ms`,
-              }}
-            >
+            <ScrollReveal key={turf.id} delay={index * 0.1}>
               <TurfCard turf={turf} />
-            </div>
+            </ScrollReveal>
           ))}
         </div>
 
@@ -87,29 +82,6 @@ const FeaturedTurfs = () => {
         </div>
       </div>
 
-      <style>{`
-        .featured-turf-card {
-          animation: featuredTurfFade 600ms ease-out both;
-        }
-
-        @keyframes featuredTurfFade {
-          from {
-            opacity: 0;
-            transform: translateY(18px);
-          }
-
-          to {
-            opacity: 1;
-            transform: translateY(0);
-          }
-        }
-
-        @media (prefers-reduced-motion: reduce) {
-          .featured-turf-card {
-            animation: none;
-          }
-        }
-      `}</style>
     </section>
   );
 };

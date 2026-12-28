@@ -1,6 +1,6 @@
 import { useContext, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { motion, useReducedMotion } from "motion/react";
+import ScrollReveal from "../components/ScrollReveal";
 import {
   AlertCircle,
   ArrowRight,
@@ -124,7 +124,6 @@ export default function Register() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { register, loading: authLoading } = useContext(AuthContext);
-  const reduceMotion = useReducedMotion();
   const [role, setRole] = useState(
     searchParams.get("role")?.toLowerCase() === "owner" ? "owner" : "customer"
   );
@@ -217,10 +216,7 @@ export default function Register() {
   return (
     <main className="relative isolate min-h-[calc(100vh-72px)] bg-slate-50 px-4 py-8 sm:px-6 lg:px-8 lg:py-12">
       <div className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-80 bg-gradient-to-b from-emerald-100/60 to-transparent" />
-      <motion.div
-        initial={reduceMotion ? false : { opacity: 0, y: 14 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4, ease: "easeOut" }}
+      <ScrollReveal
         className="mx-auto grid max-w-6xl overflow-hidden rounded-[28px] border border-slate-200/80 bg-white shadow-[0_24px_80px_-40px_rgba(15,23,42,0.3)] lg:grid-cols-[0.9fr_1.1fr]"
       >
         <aside className="relative hidden overflow-hidden bg-[#062c25] p-10 text-white lg:flex lg:flex-col lg:justify-between xl:p-12">
@@ -335,7 +331,7 @@ export default function Register() {
             </p>
           </div>
         </section>
-      </motion.div>
+      </ScrollReveal>
     </main>
   );
 }

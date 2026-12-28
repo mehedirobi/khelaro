@@ -10,6 +10,7 @@ import {
   AnimatePresence,
   useReducedMotion,
 } from "motion/react";
+import ScrollReveal from "../components/ScrollReveal";
 import {
   ArrowLeft,
   CalendarDays,
@@ -406,12 +407,6 @@ const Payment = () => {
     }
   };
 
-  const entrance = (delay = 0) => ({
-    initial: { opacity: 0, y: reduceMotion ? 0 : 12 },
-    animate: { opacity: 1, y: 0 },
-    transition: { duration: 0.35, delay, ease: "easeOut" },
-  });
-
   if (loading || authLoading) {
     return (
       <main className="flex min-h-[70vh] items-center justify-center bg-slate-50 px-4">
@@ -482,7 +477,7 @@ const Payment = () => {
       </div>
 
       <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8 lg:py-12">
-        <motion.header {...entrance()} className="mb-8">
+        <ScrollReveal as="header" className="mb-8">
           <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-emerald-100 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700">
             <ShieldCheck size={15} />
             Khelaro checkout
@@ -493,10 +488,10 @@ const Payment = () => {
           <p className="mt-2 max-w-xl text-sm leading-6 text-slate-600 sm:text-base">
             Review your turf reservation and select a payment method.
           </p>
-        </motion.header>
+        </ScrollReveal>
 
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_380px] xl:grid-cols-[minmax(0,1fr)_400px]">
-          <motion.div {...entrance(0.06)} className="space-y-5">
+          <ScrollReveal delay={0.06} className="space-y-5">
             <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
               <div className="flex items-center gap-3">
                 <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700">
@@ -651,9 +646,9 @@ const Payment = () => {
                 a verified payment gateway.
               </p>
             </div>
-          </motion.div>
+          </ScrollReveal>
 
-          <motion.aside {...entrance(0.12)} className="min-w-0">
+          <ScrollReveal as="aside" delay={0.12} className="min-w-0">
             <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6 lg:sticky lg:top-24">
               <div className="flex items-center gap-2">
                 <ReceiptText size={20} className="text-emerald-600" />
@@ -751,7 +746,7 @@ const Payment = () => {
                 Demo checkout · No payment collected
               </p>
             </div>
-          </motion.aside>
+          </ScrollReveal>
         </div>
       </div>
     </main>

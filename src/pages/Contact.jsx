@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { motion, useReducedMotion } from "motion/react";
+import ScrollReveal from "../components/ScrollReveal";
 import {
   ArrowRight,
   CheckCircle2,
@@ -62,26 +63,6 @@ const emptyForm = {
   message: "",
 };
 
-function Reveal({ children, className = "", delay = 0 }) {
-  const reduceMotion = useReducedMotion();
-
-  return (
-    <motion.div
-      className={className}
-      initial={reduceMotion ? false : { opacity: 0, y: 16 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.1 }}
-      transition={{
-        duration: reduceMotion ? 0 : 0.5,
-        delay: reduceMotion ? 0 : delay,
-        ease: [0.22, 1, 0.36, 1],
-      }}
-    >
-      {children}
-    </motion.div>
-  );
-}
-
 function Contact() {
   const [form, setForm] = useState(emptyForm);
   const [error, setError] = useState("");
@@ -136,7 +117,7 @@ function Contact() {
           className="pointer-events-none absolute -right-24 -top-32 -z-10 h-96 w-96 rounded-full bg-emerald-200/50 blur-3xl"
         />
         <div className={`${container} py-14 sm:py-20 lg:py-24`}>
-          <Reveal className="max-w-3xl">
+          <ScrollReveal className="max-w-3xl">
             <p className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-white/80 px-4 py-2 text-xs font-semibold text-emerald-800">
               <MessageSquare size={15} aria-hidden="true" />
               Contact Khelaro
@@ -148,14 +129,14 @@ function Contact() {
               Have a question about a booking, payment, or joining as a turf
               owner? Send us a message or reach out directly.
             </p>
-          </Reveal>
+          </ScrollReveal>
         </div>
       </section>
 
       {/* Contact form and information */}
       <section className={`${container} py-12 sm:py-16 lg:py-24`}>
         <div className="grid items-start gap-7 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-10">
-          <Reveal className="order-2 lg:order-1" delay={0.08}>
+          <ScrollReveal className="order-2 lg:order-1" delay={0.08}>
             <aside className="rounded-[1.75rem] border border-emerald-100 bg-[#f1f9f4] p-6 sm:p-8">
               <p className="text-xs font-bold uppercase tracking-[0.16em] text-emerald-700">
                 Get in touch
@@ -212,9 +193,9 @@ function Contact() {
                 })}
               </div>
             </aside>
-          </Reveal>
+          </ScrollReveal>
 
-          <Reveal className="order-1 min-w-0 lg:order-2">
+          <ScrollReveal className="order-1 min-w-0 lg:order-2">
             <div className="rounded-[1.75rem] border border-slate-200 bg-white p-6 shadow-lg shadow-slate-900/[0.04] sm:p-9 lg:p-10">
               <div className="flex items-start justify-between gap-4">
                 <div>
@@ -367,14 +348,14 @@ function Contact() {
                 )}
               </form>
             </div>
-          </Reveal>
+          </ScrollReveal>
         </div>
       </section>
 
       {/* Help center */}
       <section className="border-t border-slate-100 bg-slate-50">
         <div className={`${container} py-12 sm:py-16`}>
-          <Reveal>
+          <ScrollReveal>
             <div className="flex flex-col items-start justify-between gap-6 lg:flex-row lg:items-center">
               <div className="max-w-2xl">
                 <h2 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">
@@ -396,7 +377,7 @@ function Contact() {
                 />
               </Link>
             </div>
-          </Reveal>
+          </ScrollReveal>
         </div>
       </section>
     </main>

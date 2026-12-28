@@ -4,6 +4,7 @@ import {
   motion,
   useReducedMotion,
 } from "motion/react";
+import ScrollReveal from "../components/ScrollReveal";
 import {
   CalendarDays,
   Clock3,
@@ -169,12 +170,6 @@ const BookingSuccess = () => {
     return () => window.clearTimeout(timer);
   }, [copyState]);
 
-  const enter = (delay = 0) => ({
-    initial: { opacity: 0, y: reduceMotion ? 0 : 14 },
-    animate: { opacity: 1, y: 0 },
-    transition: { duration: reduceMotion ? 0.01 : 0.4, delay, ease: "easeOut" },
-  });
-
   const dashboardLink = (
     <Link
       to="/dashboard/bookings"
@@ -201,7 +196,7 @@ const BookingSuccess = () => {
   if (error || !booking) {
     return (
       <main className="flex min-h-[70vh] items-center justify-center bg-slate-50 px-4 py-10">
-        <motion.div {...enter()} className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-6 text-center shadow-sm sm:p-8">
+        <ScrollReveal className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-6 text-center shadow-sm sm:p-8">
           <AlertCircle className="mx-auto h-10 w-10 text-amber-600" />
           <h1 className="mt-4 text-2xl font-bold tracking-tight text-slate-900">
             Booking unavailable
@@ -219,7 +214,7 @@ const BookingSuccess = () => {
             )}
             {dashboardLink}
           </div>
-        </motion.div>
+        </ScrollReveal>
       </main>
     );
   }
@@ -281,8 +276,8 @@ const BookingSuccess = () => {
   return (
     <main className="min-h-screen bg-slate-50 px-4 py-8 text-slate-900 sm:px-6 sm:py-12">
       <div className="mx-auto max-w-4xl">
-        <motion.section
-          {...enter()}
+        <ScrollReveal
+          as="section"
           className="relative overflow-hidden rounded-[2rem] border border-slate-200 bg-white px-5 py-9 text-center shadow-sm sm:px-10 sm:py-12"
         >
           <div
@@ -319,10 +314,11 @@ const BookingSuccess = () => {
               {description}
             </p>
           </div>
-        </motion.section>
+        </ScrollReveal>
 
-        <motion.section
-          {...enter(0.06)}
+        <ScrollReveal
+          as="section"
+          delay={0.06}
           className="mt-6 overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm"
         >
           <div className="p-5 sm:p-7">
@@ -403,9 +399,9 @@ const BookingSuccess = () => {
               </p>
             )}
           </div>
-        </motion.section>
+        </ScrollReveal>
 
-        <motion.div {...enter(0.12)} className="mt-6 grid gap-3 sm:grid-cols-2">
+        <ScrollReveal delay={0.12} className="mt-6 grid gap-3 sm:grid-cols-2">
           {dashboardLink}
           <Link
             to="/"
@@ -413,7 +409,7 @@ const BookingSuccess = () => {
           >
             <House size={17} /> Back to home
           </Link>
-        </motion.div>
+        </ScrollReveal>
       </div>
     </main>
   );
