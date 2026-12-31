@@ -5,7 +5,6 @@ import {
   ShieldCheck,
   UserCircle,
   CalendarDays,
-  UserRound,
   LockKeyhole,
   CheckCircle2,
   Shield,
@@ -16,7 +15,7 @@ import {
   useReducedMotion,
 } from "framer-motion";
 
-import { AuthContext } from "../contexts/AuthProvider";
+import AuthContext from "../contexts/AuthContext";
 
 const getSavedUser = () => {
   try {
@@ -56,7 +55,7 @@ const Reveal = ({
   return (
     <motion.div
       initial={reducedMotion ? false : "hidden"}
-      whileInView="visible"
+      whileInView={reducedMotion ? undefined : "visible"}
       viewport={{
         once: true,
         amount: 0.12,

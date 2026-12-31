@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { motion, useReducedMotion } from "motion/react";
+import { motion, useReducedMotion } from "framer-motion";
 import ScrollReveal from "../components/ScrollReveal";
 import {
   ArrowRight,
@@ -9,13 +9,11 @@ import {
   Clock3,
   Users,
   Target,
-  Zap,
   Check,
   CalendarDays,
   Trophy,
   Sparkles,
   Layers3,
-  CircleCheck,
 } from "lucide-react";
 
 const features = [
@@ -110,9 +108,12 @@ const BookingPreview = () => {
       <div className="absolute inset-8 rounded-[3rem] bg-emerald-400/20 blur-3xl" />
 
       <motion.div
-        initial={reduceMotion ? false : { opacity: 0, scale: 0.96 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: 0.65, ease: "easeOut" }}
+        initial={reduceMotion ? false : { opacity: 0, y: -20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{
+          duration: reduceMotion ? 0 : 0.55,
+          ease: "easeOut",
+        }}
         className="relative overflow-hidden rounded-[2rem] border border-emerald-200/70 bg-[#103b30] p-5 shadow-2xl shadow-emerald-950/15 sm:p-7"
       >
         <div className="absolute -right-12 -top-12 h-40 w-40 rounded-full bg-emerald-400/15 blur-2xl" />

@@ -55,7 +55,7 @@ const Reveal = ({
   return (
     <motion.div
       initial={reducedMotion ? false : "hidden"}
-      whileInView="visible"
+      whileInView={reducedMotion ? undefined : "visible"}
       viewport={{
         once: true,
         amount: 0.1,

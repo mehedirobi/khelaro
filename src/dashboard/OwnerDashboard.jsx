@@ -116,7 +116,7 @@ const Section = ({ children, className = "", delay = 0 }) => {
   return (
     <motion.section
       initial={shouldReduceMotion ? false : "hidden"}
-      whileInView="visible"
+      whileInView={shouldReduceMotion ? undefined : "visible"}
       viewport={{ once: true, amount: 0.12 }}
       variants={{
         hidden: revealVariants.hidden,
@@ -194,21 +194,11 @@ const OwnerDashboard = () => {
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {stats.map(
-            ({ label, description, icon: Icon, href, color }, index) => {
+            ({ label, description, icon: Icon, href, color }) => {
               const styles = cardColors[color];
 
               return (
-                <motion.div
-                  key={label}
-                  initial={{ opacity: 0, y: -16 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{
-                    duration: 0.45,
-                    delay: index * 0.07,
-                    ease: [0.22, 1, 0.36, 1],
-                  }}
-                >
+                <div key={label}>
                   <Link
                     to={href}
                     className={`group flex h-full min-h-52 flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-lg ${styles.hover}`}
@@ -241,7 +231,7 @@ const OwnerDashboard = () => {
                       </span>
                     </div>
                   </Link>
-                </motion.div>
+                </div>
               );
             }
           )}
@@ -266,18 +256,8 @@ const OwnerDashboard = () => {
 
         <div className="mt-5 grid grid-cols-1 gap-4 lg:grid-cols-3">
           {quickActions.map(
-            ({ title, description, icon: Icon, href, label }, index) => (
-              <motion.div
-                key={title}
-                initial={{ opacity: 0, y: -16 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{
-                  duration: 0.45,
-                  delay: index * 0.07,
-                  ease: [0.22, 1, 0.36, 1],
-                }}
-              >
+            ({ title, description, icon: Icon, href, label }) => (
+              <div key={title}>
                 <Link
                   to={href}
                   className="group flex h-full min-h-52 flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-emerald-200 hover:shadow-lg sm:p-6"
@@ -304,7 +284,7 @@ const OwnerDashboard = () => {
                     </span>
                   </div>
                 </Link>
-              </motion.div>
+              </div>
             )
           )}
         </div>

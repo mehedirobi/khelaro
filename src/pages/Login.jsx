@@ -1,6 +1,6 @@
 import { useContext, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { motion, useReducedMotion } from "motion/react";
+import { motion, useReducedMotion } from "framer-motion";
 import ScrollReveal from "../components/ScrollReveal";
 import {
   AlertCircle,
@@ -15,7 +15,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 
-import { AuthContext } from "../contexts/AuthProvider.jsx";
+import AuthContext from "../contexts/AuthContext.js";
 
 const API_URL = (
   import.meta.env.VITE_API_URL || "http://localhost:3000"

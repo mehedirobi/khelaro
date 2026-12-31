@@ -3,7 +3,7 @@ import { Link, useParams, useSearchParams } from "react-router-dom";
 import {
   motion,
   useReducedMotion,
-} from "motion/react";
+} from "framer-motion";
 import ScrollReveal from "../components/ScrollReveal";
 import {
   CalendarDays,

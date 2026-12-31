@@ -156,10 +156,9 @@ const Section = ({
             y: -20,
           }
     }
-    whileInView={{
-      opacity: 1,
-      y: 0,
-    }}
+    whileInView={
+      reducedMotion ? undefined : { opacity: 1, y: 0 }
+    }
     viewport={{
       once: true,
       amount: 0.12,
@@ -189,13 +188,12 @@ const StatCard = ({
           ? false
           : {
               opacity: 0,
-              y: -18,
+              y: -20,
             }
       }
-      whileInView={{
-        opacity: 1,
-        y: 0,
-      }}
+      whileInView={
+        reducedMotion ? undefined : { opacity: 1, y: 0 }
+      }
       viewport={{
         once: true,
         amount: 0.15,
@@ -266,12 +264,12 @@ const RevenueChart = ({ reducedMotion }) => {
                   reducedMotion
                     ? false
                     : {
-                        height: "0%",
+                        scaleY: 0,
                       }
                 }
-                whileInView={{
-                  height: `${item.value}%`,
-                }}
+                whileInView={
+                  reducedMotion ? undefined : { scaleY: 1 }
+                }
                 viewport={{
                   once: true,
                 }}
@@ -279,6 +277,10 @@ const RevenueChart = ({ reducedMotion }) => {
                   duration: reducedMotion ? 0 : 0.7,
                   delay: reducedMotion ? 0 : index * 0.045,
                   ease,
+                }}
+                style={{
+                  height: `${item.value}%`,
+                  transformOrigin: "top",
                 }}
                 className={`relative w-full overflow-hidden rounded-t-lg transition-colors duration-200 ${
                   index === revenueData.length - 1

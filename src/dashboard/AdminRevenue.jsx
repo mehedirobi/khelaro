@@ -1,7 +1,5 @@
 
-import { useMemo } from "react";
 import {
-  ArrowDownRight,
   ArrowUpRight,
   CalendarCheck,
   CalendarDays,
@@ -136,7 +134,7 @@ const Section = ({
   return (
     <motion.section
       initial={reducedMotion ? false : "hidden"}
-      whileInView="visible"
+      whileInView={reducedMotion ? undefined : "visible"}
       viewport={{
         once: true,
         amount: 0.12,
@@ -161,7 +159,9 @@ const StatCard = ({ stat, index }) => {
   return (
     <motion.div
       initial={reducedMotion ? false : { opacity: 0, y: -20 }}
-      whileInView={{ opacity: 1, y: 0 }}
+      whileInView={
+        reducedMotion ? undefined : { opacity: 1, y: 0 }
+      }
       viewport={{ once: true, amount: 0.15 }}
       transition={{
         duration: reducedMotion ? 0 : 0.5,
@@ -247,16 +247,23 @@ const RevenueChart = () => {
                 <div className="relative flex h-full items-end">
                   <motion.div
                     initial={{
-                      height: reducedMotion ? `${height}%` : "0%",
+                      opacity: reducedMotion ? 1 : 0,
+                      scaleY: reducedMotion ? 1 : 0,
                     }}
-                    whileInView={{
-                      height: `${height}%`,
-                    }}
+                    whileInView={
+                      reducedMotion
+                        ? undefined
+                        : { opacity: 1, scaleY: 1 }
+                    }
                     viewport={{ once: true }}
                     transition={{
                       duration: reducedMotion ? 0 : 0.8,
                       delay: reducedMotion ? 0 : index * 0.06,
                       ease: [0.22, 1, 0.36, 1],
+                    }}
+                    style={{
+                      height: `${height}%`,
+                      transformOrigin: "top",
                     }}
                     className={`relative w-full rounded-t-lg transition-colors duration-300 ${
                       isHighest
@@ -292,6 +299,7 @@ const RevenueChart = () => {
 };
 
 const RevenueBreakdown = () => {
+  const reducedMotion = useReducedMotion();
   const breakdown = [
     {
       title: "Turf Bookings",
@@ -346,10 +354,17 @@ const RevenueBreakdown = () => {
               aria-valuemax={100}
             >
               <motion.div
-                initial={{ width: "0%" }}
-                whileInView={{ width: `${item.percentage}%` }}
+                initial={reducedMotion ? false : { width: "0%" }}
+                whileInView={
+                  reducedMotion
+                    ? undefined
+                    : { width: `${item.percentage}%` }
+                }
                 viewport={{ once: true }}
-                transition={{ duration: 0.9, ease: "easeOut" }}
+                transition={{
+                  duration: reducedMotion ? 0 : 0.9,
+                  ease: "easeOut",
+                }}
                 className={`h-full rounded-full ${item.color}`}
               />
             </div>
@@ -401,7 +416,7 @@ const RecentRevenue = () => {
       </div>
 
       <div className="mt-5 divide-y divide-slate-100">
-        {recentRevenue.map((item, index) => (
+        {recentRevenue.map((item) => (
           <div
             key={`${item.name}-${item.date}`}
             className="flex items-center justify-between gap-3 py-4 first:pt-0 last:pb-0"
@@ -440,11 +455,6 @@ const RecentRevenue = () => {
 };
 
 const AdminRevenue = () => {
-  const totalRevenue = useMemo(
-    () => stats[0].value,
-    []
-  );
-
   return (
     <div className="min-h-full space-y-6 pb-8">
       {/* Header */}

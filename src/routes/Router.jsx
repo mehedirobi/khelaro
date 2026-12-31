@@ -1,54 +1,56 @@
+/* eslint-disable react-refresh/only-export-components */
+import { lazy } from "react";
 import { createBrowserRouter } from "react-router-dom";
 
 // Layouts
-import MainLayout from "../layouts/MainLayout";
-import DashboardLayout from "../layouts/DashboardLayout";
-import OwnerDashboardLayout from "../layouts/OwnerDashboardLayout";
-import AdminDashboardLayout from "../layouts/AdminDashboardLayout";
+const MainLayout = lazy(() => import("../layouts/MainLayout"));
+const DashboardLayout = lazy(() => import("../layouts/DashboardLayout"));
+const OwnerDashboardLayout = lazy(() => import("../layouts/OwnerDashboardLayout"));
+const AdminDashboardLayout = lazy(() => import("../layouts/AdminDashboardLayout"));
 
 // Main pages
-import Home from "../components/Home";
-import Turf from "../components/Turf";
-import About from "../pages/About";
-import Contact from "../pages/Contact";
-import Login from "../pages/Login";
-import Register from "../pages/Register";
-import NotFound from "../pages/NotFound";
+const Home = lazy(() => import("../components/Home"));
+const Turf = lazy(() => import("../components/Turf"));
+const About = lazy(() => import("../pages/About"));
+const Contact = lazy(() => import("../pages/Contact"));
+const Login = lazy(() => import("../pages/Login"));
+const Register = lazy(() => import("../pages/Register"));
+const NotFound = lazy(() => import("../pages/NotFound"));
 
 // Turf & booking pages
-import TurfDetails from "../pages/TurfDetails";
-import BookingSection from "../pages/BookingSection";
-import BookingConfirmation from "../pages/BookingConfirmation";
-import BookingDetails from "../dashboard/BookingDetails";
-import Payment from "../pages/Payment";
-import BookingSuccess from "../pages/BookingSuccess";
+const TurfDetails = lazy(() => import("../pages/TurfDetails"));
+const BookingSection = lazy(() => import("../pages/BookingSection"));
+const BookingConfirmation = lazy(() => import("../pages/BookingConfirmation"));
+const BookingDetails = lazy(() => import("../dashboard/BookingDetails"));
+const Payment = lazy(() => import("../pages/Payment"));
+const BookingSuccess = lazy(() => import("../pages/BookingSuccess"));
 
 // Route guards
 import PrivateRoute from "../routes/PrivateRoute";
 import RoleRoute from "../routes/RoleRoute";
 
 // Customer dashboard
-import DashboardOverview from "../dashboard/DashboardOverview";
-import MyBookings from "../dashboard/MyBookings";
-import Wishlist from "../dashboard/Wishlist";
-import Profile from "../dashboard/Profile";
+const DashboardOverview = lazy(() => import("../dashboard/DashboardOverview"));
+const MyBookings = lazy(() => import("../dashboard/MyBookings"));
+const Wishlist = lazy(() => import("../dashboard/Wishlist"));
+const Profile = lazy(() => import("../dashboard/Profile"));
 
 // Owner dashboard
-import OwnerDashboard from "../dashboard/OwnerDashboard";
-import AddTurf from "../dashboard/AddTurf";
-import MyTurfs from "../dashboard/MyTurfs";
-import OwnerBookings from "../dashboard/OwnerBookings";
-import OwnerRevenue from "../dashboard/OwnerRevenue";
-import OwnerProfile from "../dashboard/OwnerProfile";
+const OwnerDashboard = lazy(() => import("../dashboard/OwnerDashboard"));
+const AddTurf = lazy(() => import("../dashboard/AddTurf"));
+const MyTurfs = lazy(() => import("../dashboard/MyTurfs"));
+const OwnerBookings = lazy(() => import("../dashboard/OwnerBookings"));
+const OwnerRevenue = lazy(() => import("../dashboard/OwnerRevenue"));
+const OwnerProfile = lazy(() => import("../dashboard/OwnerProfile"));
 
 // Admin dashboard
-import AdminDashboard from "../dashboard/AdminDashboard";
-import AdminUsers from "../dashboard/AdminUsers";
-import AdminOwners from "../dashboard/AdminOwners";
-import AdminTurfs from "../dashboard/AdminTurfs";
-import AdminBookings from "../dashboard/AdminBookings";
-import AdminRevenue from "../dashboard/AdminRevenue";
-import AdminProfile from "../dashboard/AdminProfile";
+const AdminDashboard = lazy(() => import("../dashboard/AdminDashboard"));
+const AdminUsers = lazy(() => import("../dashboard/AdminUsers"));
+const AdminOwners = lazy(() => import("../dashboard/AdminOwners"));
+const AdminTurfs = lazy(() => import("../dashboard/AdminTurfs"));
+const AdminBookings = lazy(() => import("../dashboard/AdminBookings"));
+const AdminRevenue = lazy(() => import("../dashboard/AdminRevenue"));
+const AdminProfile = lazy(() => import("../dashboard/AdminProfile"));
 
 const router = createBrowserRouter([
   // ==================================================

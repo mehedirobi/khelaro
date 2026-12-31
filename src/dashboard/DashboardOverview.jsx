@@ -12,13 +12,12 @@ import {
   RefreshCw,
   CircleAlert,
   Sparkles,
-  CalendarCheck2,
   TrendingUp,
   Home,
 } from "lucide-react";
 import { motion, useReducedMotion } from "framer-motion";
 
-import { AuthContext } from "../contexts/AuthProvider";
+import AuthContext from "../contexts/AuthContext";
 import ScrollReveal from "../components/ScrollReveal";
 
 // --------------------------------------------------

@@ -14,7 +14,6 @@ import {
   Wallet,
   X,
   Filter,
-  RotateCcw,
   Hash,
   ShieldCheck,
 } from "lucide-react";
@@ -103,10 +102,9 @@ const Section = ({
             y: -20,
           }
     }
-    whileInView={{
-      opacity: 1,
-      y: 0,
-    }}
+    whileInView={
+      reducedMotion ? undefined : { opacity: 1, y: 0 }
+    }
     viewport={{
       once: true,
       amount: 0.12,
@@ -137,13 +135,12 @@ const StatCard = ({
         ? false
         : {
             opacity: 0,
-            y: -18,
+            y: -20,
           }
     }
-    whileInView={{
-      opacity: 1,
-      y: 0,
-    }}
+    whileInView={
+      reducedMotion ? undefined : { opacity: 1, y: 0 }
+    }
     viewport={{
       once: true,
       amount: 0.15,
@@ -564,7 +561,7 @@ const AdminBookings = () => {
                             ? false
                             : {
                                 opacity: 0,
-                                y: -12,
+                                y: -20,
                               }
                         }
                         animate={{
@@ -759,7 +756,7 @@ const AdminBookings = () => {
                   ? false
                   : {
                       opacity: 0,
-                      y: -15,
+                      y: -20,
                     }
               }
               animate={{

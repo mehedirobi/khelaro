@@ -9,7 +9,7 @@ import {
   motion,
   AnimatePresence,
   useReducedMotion,
-} from "motion/react";
+} from "framer-motion";
 import ScrollReveal from "../components/ScrollReveal";
 import {
   ArrowLeft,
@@ -562,13 +562,16 @@ const Payment = () => {
                         <AnimatePresence>
                           {selected && (
                             <motion.span
-                              initial={{
-                                scale: reduceMotion ? 1 : 0.6,
-                                opacity: 0,
-                              }}
+                              initial={
+                                reduceMotion
+                                  ? false
+                                  : { scale: 0.6, opacity: 0 }
+                              }
                               animate={{ scale: 1, opacity: 1 }}
                               exit={{ opacity: 0 }}
-                              transition={{ duration: 0.18 }}
+                              transition={{
+                                duration: reduceMotion ? 0 : 0.18,
+                              }}
                             >
                               <Check size={14} strokeWidth={3} />
                             </motion.span>
@@ -585,13 +588,20 @@ const Payment = () => {
               <AnimatePresence mode="wait" initial={false}>
                 <motion.div
                   key={method}
-                  initial={{
-                    opacity: 0,
-                    y: reduceMotion ? 0 : 6,
-                  }}
+                  initial={
+                    reduceMotion
+                      ? false
+                      : { opacity: 0, y: -20 }
+                  }
                   animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: 0.18 }}
+                  exit={
+                    reduceMotion
+                      ? undefined
+                      : { opacity: 0, y: 20 }
+                  }
+                  transition={{
+                    duration: reduceMotion ? 0 : 0.18,
+                  }}
                 >
                   <div className="flex items-start gap-3">
                     <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-600">

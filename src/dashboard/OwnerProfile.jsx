@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 import toast from "react-hot-toast";
 
-import { AuthContext } from "../contexts/AuthProvider";
+import AuthContext from "../contexts/AuthContext";
 
 const API_URL = (
   import.meta.env.VITE_API_URL || "http://localhost:3000"
@@ -52,7 +52,7 @@ const normalizeProfile = (data, currentUser) => ({
 const revealVariants = {
   hidden: {
     opacity: 0,
-    y: -18,
+    y: -20,
   },
   visible: {
     opacity: 1,
@@ -74,7 +74,7 @@ const Reveal = ({
     className={className}
     variants={revealVariants}
     initial={reducedMotion ? false : "hidden"}
-    whileInView="visible"
+    whileInView={reducedMotion ? undefined : "visible"}
     viewport={{ once: true, amount: 0.1 }}
     transition={{ delay }}
     style={
@@ -243,12 +243,14 @@ const OwnerProfile = () => {
         }
       }
     },
-    [currentUser?.email, currentUser?.displayName]
+    [currentUser]
   );
 
   useEffect(() => {
     const controller = new AbortController();
 
+    // The effect intentionally starts the data request and its loading state.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchProfile(controller.signal);
 
     return () => controller.abort();

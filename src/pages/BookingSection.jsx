@@ -4,7 +4,7 @@ import {
   motion,
   AnimatePresence,
   useReducedMotion,
-} from "motion/react";
+} from "framer-motion";
 import ScrollReveal from "../components/ScrollReveal";
 import {
   ArrowLeft,
@@ -505,10 +505,16 @@ const BookingSection = () => {
                   {bookingReady && (
                     <motion.div
                       key="summary"
-                      initial={reduceMotion ? false : { opacity: 0, y: 8 }}
+                      initial={
+                        reduceMotion
+                          ? false
+                          : { opacity: 0, y: -20 }
+                      }
                       animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0 }}
-                      transition={{ duration: 0.2 }}
+                      exit={reduceMotion ? undefined : { opacity: 0, y: 20 }}
+                      transition={{
+                        duration: reduceMotion ? 0 : 0.2,
+                      }}
                       className="rounded-2xl border border-emerald-100 bg-emerald-50/60 p-4"
                     >
                       <h3 className="mb-3 text-sm font-bold">Booking summary</h3>

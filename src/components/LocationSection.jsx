@@ -382,7 +382,7 @@ export default function LocationSection() {
         if (!controller.signal.aborted) {
           setTurfs(list);
         }
-      } catch (err) {
+      } catch {
         if (!controller.signal.aborted) {
           setError("Unable to load turf locations.");
         }

@@ -30,7 +30,7 @@ import {
 } from "lucide-react";
 import toast from "react-hot-toast";
 
-import { AuthContext } from "../contexts/AuthProvider";
+import AuthContext from "../contexts/AuthContext";
 import { auth } from "../firebase/firebase.config";
 
 const API_URL = (
@@ -95,7 +95,7 @@ const matchesStatusFilter = (status, filter) => {
 const revealVariants = {
   hidden: {
     opacity: 0,
-    y: -18,
+    y: -20,
   },
   visible: {
     opacity: 1,
@@ -148,7 +148,7 @@ const StatCard = ({
     <motion.button
       type="button"
       onClick={onClick}
-      initial={reducedMotion ? false : { opacity: 0, y: -16 }}
+      initial={reducedMotion ? false : { opacity: 0, y: -20 }}
       whileInView={reducedMotion ? undefined : { opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.15 }}
       transition={{
@@ -196,6 +196,7 @@ const MyTurfs = () => {
   const [statusFilter, setStatusFilter] = useState("all");
 
   const requestControllerRef = useRef(null);
+  const userEmail = currentUser?.email;
 
   const fetchMyTurfs = useCallback(
     async () => {
@@ -204,7 +205,7 @@ const MyTurfs = () => {
       const controller = new AbortController();
       requestControllerRef.current = controller;
 
-      if (!currentUser?.email) {
+      if (!userEmail) {
         setTurfs([]);
         setLoadError("");
         setLoading(false);
@@ -223,7 +224,7 @@ const MyTurfs = () => {
 
         const response = await fetch(
           `${API_URL}/owner/turfs/${encodeURIComponent(
-            currentUser.email
+            userEmail
           )}`,
           {
             signal: controller.signal,
@@ -273,10 +274,12 @@ const MyTurfs = () => {
         }
       }
     },
-    [currentUser?.email]
+    [userEmail]
   );
 
   useEffect(() => {
+    // The effect intentionally starts the data request and its loading state.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchMyTurfs();
 
     return () => {

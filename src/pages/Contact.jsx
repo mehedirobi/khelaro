@@ -1,12 +1,11 @@
 import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { motion, useReducedMotion } from "motion/react";
+import { motion, useReducedMotion } from "framer-motion";
 import ScrollReveal from "../components/ScrollReveal";
 import {
   ArrowRight,
   CheckCircle2,
   Clock3,
-  ExternalLink,
   Mail,
   MapPin,
   MessageSquare,

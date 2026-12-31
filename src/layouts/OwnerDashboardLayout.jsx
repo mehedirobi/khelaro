@@ -32,7 +32,7 @@ import {
   useReducedMotion,
 } from "framer-motion";
 
-import { AuthContext } from "../contexts/AuthProvider";
+import AuthContext from "../contexts/AuthContext";
 
 const navItems = [
   {
@@ -325,6 +325,8 @@ const OwnerDashboardLayout = () => {
 
   // Close mobile sidebar after navigation.
   useEffect(() => {
+    // Keep the mobile drawer in sync with browser history navigation.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setSidebarOpen(false);
   }, [location.pathname]);
 

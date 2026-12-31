@@ -1,6 +1,5 @@
 
 import {
-  createContext,
   useCallback,
   useEffect,
   useMemo,
@@ -18,8 +17,7 @@ import {
 
 import toast from "react-hot-toast";
 import { auth } from "../firebase/firebase.config";
-
-export const AuthContext = createContext(null);
+import AuthContext from "./AuthContext";
 
 const API_URL = (
   import.meta.env.VITE_API_URL || "http://localhost:3000"

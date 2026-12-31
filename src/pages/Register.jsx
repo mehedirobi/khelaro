@@ -17,7 +17,7 @@ import {
   ShieldCheck,
   UserRound,
 } from "lucide-react";
-import { AuthContext } from "../contexts/AuthProvider.jsx";
+import AuthContext from "../contexts/AuthContext.js";
 
 const API_URL = (
   import.meta.env.VITE_API_URL || "http://localhost:3000"

@@ -39,7 +39,6 @@ const CLOUDINARY_URL = CLOUDINARY_CLOUD_NAME
   : "";
 
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
-const FALLBACK_IMAGE = "https://placehold.co/600x600?text=Profile";
 
 const INITIAL_FORM = {
   name: "",
@@ -91,13 +90,14 @@ const Profile = () => {
     formData.name?.trim()?.charAt(0)?.toUpperCase() || "U";
 
   const hasPhoto = Boolean(formData.photoURL) && !photoError;
+  const profileLoading =
+    authLoading || (Boolean(userEmail) && loading);
 
   // Load profile
   useEffect(() => {
     if (authLoading) return;
 
     if (!userEmail) {
-      setLoading(false);
       return;
     }
 
@@ -431,7 +431,7 @@ const Profile = () => {
   };
 
   // Loading state
-  if (authLoading || loading) {
+  if (profileLoading) {
     return <LoadingState message="Loading your profile..." />;
   }
 
@@ -813,10 +813,10 @@ const Profile = () => {
                 {isEditing && (
                   <motion.div
                     initial={
-                      reduceMotion ? false : { opacity: 0, y: 8 }
+                      reduceMotion ? false : { opacity: 0, y: -20 }
                     }
                     animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: 8 }}
+                    exit={reduceMotion ? undefined : { opacity: 0, y: 20 }}
                     className="flex items-start gap-3 rounded-xl border border-green-100 bg-green-50/70 p-4"
                   >
                     <ImagePlus
@@ -866,10 +866,10 @@ const Profile = () => {
                   <motion.div
                     key="edit-actions"
                     initial={
-                      reduceMotion ? false : { opacity: 0, y: 5 }
+                      reduceMotion ? false : { opacity: 0, y: -20 }
                     }
                     animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: 5 }}
+                    exit={reduceMotion ? undefined : { opacity: 0, y: 20 }}
                     className="flex flex-col-reverse gap-2 sm:flex-row"
                   >
                     <button

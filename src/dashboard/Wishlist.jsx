@@ -7,7 +7,6 @@ import {
   ArrowLeft,
   Loader2,
   RefreshCw,
-  Trash2,
   CalendarDays,
   Sparkles,
   CircleAlert,

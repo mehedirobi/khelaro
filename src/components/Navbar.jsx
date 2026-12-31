@@ -14,10 +14,6 @@ import {
   LayoutDashboard,
   UserRound,
   LogOut,
-  Users,
-  CalendarDays,
-  Wallet,
-  MapPin,
   ArrowUpRight,
 } from "lucide-react";
 
@@ -40,13 +36,6 @@ const dashboardPaths = {
   owner: "/owner-dashboard",
   customer: "/dashboard",
 };
-
-const adminLinks = [
-  { label: "Manage Users", to: "/admin/users", icon: Users },
-  { label: "Manage Turfs", to: "/admin/turfs", icon: MapPin },
-  { label: "Bookings", to: "/admin/bookings", icon: CalendarDays },
-  { label: "Revenue", to: "/admin/revenue", icon: Wallet },
-];
 
 const focusClass =
   "focus-visible:outline-none focus-visible:ring-2 " +
@@ -498,6 +487,8 @@ function Navbar() {
   // -------------------------------------------
 
   useEffect(() => {
+    // Reset navigation UI when browser history or a link changes routes.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setMobileOpen(false);
     setProfileOpen(false);
     setLogoutError("");

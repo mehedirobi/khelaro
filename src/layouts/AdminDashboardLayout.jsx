@@ -4,7 +4,6 @@ import {
   NavLink,
   Outlet,
   Link,
-  useNavigate,
   useLocation,
 } from "react-router-dom";
 
@@ -16,7 +15,6 @@ import {
   CalendarCheck,
   CircleDollarSign,
   UserCircle,
-  LogOut,
   Menu,
   X,
   ChevronRight,
@@ -329,13 +327,10 @@ const SidebarContent = ({
 
 const AdminDashboardLayout = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [loggingOut, setLoggingOut] = useState(false);
-
-  const navigate = useNavigate();
   const location = useLocation();
   const reducedMotion = useReducedMotion();
 
-  const { currentUser, logout } = useAuth();
+  const { currentUser } = useAuth();
 
   // User Information
   const userName =
@@ -362,6 +357,8 @@ const AdminDashboardLayout = () => {
 
   // Close drawer after route navigation
   useEffect(() => {
+    // Keep the mobile drawer in sync with browser history navigation.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setSidebarOpen(false);
   }, [location.pathname]);
 
@@ -394,28 +391,6 @@ const AdminDashboardLayout = () => {
       window.removeEventListener("keydown", handleKeyDown);
     };
   }, [sidebarOpen]);
-
-  // Logout
-  const handleLogout = async () => {
-    if (loggingOut) return;
-
-    try {
-      setLoggingOut(true);
-
-      await logout();
-
-      localStorage.removeItem("khelaro-user");
-      localStorage.removeItem("khelaro-uid");
-
-      navigate("/", {
-        replace: true,
-      });
-    } catch (error) {
-      console.error("Logout error:", error);
-    } finally {
-      setLoggingOut(false);
-    }
-  };
 
   // Animation Variants
   const sidebarVariants = {

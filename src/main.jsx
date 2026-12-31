@@ -1,4 +1,4 @@
-import { StrictMode } from "react";
+import { StrictMode, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import { RouterProvider } from "react-router-dom";
 import { Toaster } from "react-hot-toast";
@@ -16,7 +16,18 @@ if (!rootElement) {
 createRoot(rootElement).render(
   <StrictMode>
     <AuthProvider>
-      <RouterProvider router={router} />
+      <Suspense
+        fallback={
+          <main
+            className="flex min-h-screen items-center justify-center bg-gray-50 px-4 text-sm text-gray-600"
+            role="status"
+          >
+            Loading page...
+          </main>
+        }
+      >
+        <RouterProvider router={router} />
+      </Suspense>
 
       <Toaster
         position="top-right"

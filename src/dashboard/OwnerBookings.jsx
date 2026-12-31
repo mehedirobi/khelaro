@@ -6,13 +6,18 @@ import {
   useMemo,
   useState,
 } from "react";
-import { motion, useReducedMotion } from "framer-motion";
+import {
+  AnimatePresence,
+  motion,
+  useReducedMotion,
+} from "framer-motion";
 import {
   AlertCircle,
   CalendarCheck,
   CalendarDays,
   CheckCircle2,
   Clock3,
+  Filter,
   Loader2,
   MapPin,
   Phone,
@@ -21,54 +26,73 @@ import {
   UserRound,
   Wallet,
   XCircle,
-  Filter,
+  CalendarClock,
   ArrowUpRight,
 } from "lucide-react";
 import toast from "react-hot-toast";
 
-import { AuthContext } from "../contexts/AuthProvider";
+import AuthContext from "../contexts/AuthContext";
 import { auth } from "../firebase/firebase.config";
 
 const API_URL = (
   import.meta.env.VITE_API_URL || "http://localhost:3000"
 ).replace(/\/+$/, "");
 
-const STATUS_STYLES = {
-  pending:
-    "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-300",
-  confirmed:
-    "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/20 dark:bg-emerald-500/10 dark:text-emerald-300",
-  cancelled:
-    "border-red-200 bg-red-50 text-red-700 dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-300",
-  completed:
-    "border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-500/20 dark:bg-blue-500/10 dark:text-blue-300",
-};
-
 const STATUS_OPTIONS = [
-  { value: "all", label: "All statuses" },
+  { value: "all", label: "All Bookings" },
   { value: "pending", label: "Pending" },
   { value: "confirmed", label: "Confirmed" },
-  { value: "cancelled", label: "Cancelled" },
   { value: "completed", label: "Completed" },
+  { value: "cancelled", label: "Cancelled" },
 ];
 
-const formatCurrency = (amount) => {
-  const value = Number(amount || 0);
+const STATUS_STYLES = {
+  pending: "bg-amber-50 text-amber-700 ring-amber-600/15",
+  confirmed: "bg-emerald-50 text-emerald-700 ring-emerald-600/15",
+  completed: "bg-blue-50 text-blue-700 ring-blue-600/15",
+  cancelled: "bg-red-50 text-red-700 ring-red-600/15",
+};
 
-  return `৳${(Number.isFinite(value) ? value : 0).toLocaleString(
-    "en-BD",
-    {
-      maximumFractionDigits: 2,
-    }
-  )}`;
+const normalizeStatus = (status) =>
+  String(status || "unknown")
+    .trim()
+    .toLowerCase()
+    .replace(/[-_]/g, " ");
+
+const formatStatus = (status) =>
+  String(status || "Unknown")
+    .replace(/[-_]/g, " ")
+    .replace(/\b\w/g, (letter) => letter.toUpperCase());
+
+const formatCurrency = (amount) => {
+  const value = Number(amount);
+
+  return `৳${(
+    Number.isFinite(value) && value >= 0 ? value : 0
+  ).toLocaleString("en-BD", {
+    maximumFractionDigits: 2,
+  })}`;
+};
+
+const getBookingAmount = (booking) => {
+  const value = Number(
+    booking.price ??
+      booking.totalPrice ??
+      booking.amount ??
+      0
+  );
+
+  return Number.isFinite(value) && value >= 0 ? value : 0;
 };
 
 const formatDate = (value) => {
   if (!value) return "Date not available";
 
-  // Prevent date-only values from shifting to the previous day.
-  if (/^\d{4}-\d{2}-\d{2}$/.test(String(value))) {
-    const [year, month, day] = value.split("-").map(Number);
+  const raw = String(value);
+
+  // Avoid timezone shifting for YYYY-MM-DD values.
+  if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
+    const [year, month, day] = raw.split("-").map(Number);
 
     return new Intl.DateTimeFormat("en-BD", {
       day: "numeric",
@@ -79,7 +103,9 @@ const formatDate = (value) => {
 
   const date = new Date(value);
 
-  if (Number.isNaN(date.getTime())) return String(value);
+  if (Number.isNaN(date.getTime())) {
+    return "Date not available";
+  }
 
   return new Intl.DateTimeFormat("en-BD", {
     day: "numeric",
@@ -88,55 +114,42 @@ const formatDate = (value) => {
   }).format(date);
 };
 
-const formatStatus = (status) =>
-  String(status || "unknown")
-    .replace(/[_-]/g, " ")
-    .replace(/\b\w/g, (character) => character.toUpperCase());
-
-const normalizeStatus = (status) =>
-  String(status || "unknown").toLowerCase();
-
-const getBookingStatusStyle = (status) =>
-  STATUS_STYLES[normalizeStatus(status)] ||
-  "border-slate-200 bg-slate-50 text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300";
-
-const getBookingAmount = (booking) =>
-  booking.price ?? booking.totalPrice ?? booking.amount ?? 0;
-
 const getErrorMessage = async (response) => {
   try {
     const data = await response.json();
-    return data.message || data.error || "Request failed.";
+
+    return (
+      data?.message ||
+      data?.error ||
+      "Request failed. Please try again."
+    );
   } catch {
     return "Request failed. Please try again.";
   }
 };
 
 /* ----------------------------------
-   Reusable animation
+   Animation
 ---------------------------------- */
 
 const Reveal = ({
   children,
   className = "",
   delay = 0,
-  ...props
 }) => {
-  const shouldReduceMotion = useReducedMotion();
+  const reducedMotion = useReducedMotion();
 
   return (
     <motion.div
-      {...props}
-      className={className}
       initial={
-        shouldReduceMotion
+        reducedMotion
           ? false
           : {
               opacity: 0,
               y: -20,
             }
       }
-      whileInView={{
+      whileInView={reducedMotion ? undefined : {
         opacity: 1,
         y: 0,
       }}
@@ -144,15 +157,12 @@ const Reveal = ({
         once: true,
         amount: 0.08,
       }}
-      transition={
-        shouldReduceMotion
-          ? { duration: 0 }
-          : {
-              duration: 0.5,
-              delay,
-              ease: [0.22, 1, 0.36, 1],
-            }
-      }
+      transition={{
+        duration: reducedMotion ? 0 : 0.5,
+        delay: reducedMotion ? 0 : delay,
+        ease: [0.22, 1, 0.36, 1],
+      }}
+      className={className}
     >
       {children}
     </motion.div>
@@ -160,24 +170,134 @@ const Reveal = ({
 };
 
 /* ----------------------------------
+   Status badge
+---------------------------------- */
+
+const StatusBadge = ({ status }) => {
+  const normalized = normalizeStatus(status);
+
+  const style =
+    STATUS_STYLES[normalized] ||
+    "bg-slate-100 text-slate-600 ring-slate-500/10";
+
+  return (
+    <span
+      className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold ring-1 ring-inset ${style}`}
+    >
+      <span className="h-1.5 w-1.5 rounded-full bg-current" />
+      {formatStatus(status)}
+    </span>
+  );
+};
+
+/* ----------------------------------
+   Booking information
+---------------------------------- */
+
+const BookingInfo = ({
+  icon: Icon,
+  label,
+  value,
+  href,
+}) => {
+  const content = (
+    <>
+      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">
+        <Icon size={16} />
+      </div>
+
+      <div className="min-w-0">
+        <p className="text-[11px] font-medium text-slate-400">
+          {label}
+        </p>
+
+        <p className="mt-0.5 break-words text-sm font-semibold text-slate-700">
+          {value || "Not available"}
+        </p>
+      </div>
+    </>
+  );
+
+  if (href) {
+    return (
+      <a
+        href={href}
+        className="flex min-w-0 items-center gap-2.5 rounded-xl transition hover:opacity-75"
+      >
+        {content}
+      </a>
+    );
+  }
+
+  return (
+    <div className="flex min-w-0 items-center gap-2.5">
+      {content}
+    </div>
+  );
+};
+
+/* ----------------------------------
+   Summary card
+---------------------------------- */
+
+const SummaryCard = ({
+  label,
+  value,
+  description,
+  icon: Icon,
+  iconStyle,
+  delay,
+}) => (
+  <Reveal delay={delay} className="h-full">
+    <div className="group h-full rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-emerald-200 hover:shadow-lg hover:shadow-slate-200/50 sm:p-5">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-sm font-medium text-slate-500">
+            {label}
+          </p>
+
+          <p className="mt-3 break-words text-2xl font-bold tracking-tight text-slate-900">
+            {value}
+          </p>
+
+          <p className="mt-2 text-xs text-slate-400">
+            {description}
+          </p>
+        </div>
+
+        <div
+          className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition-transform duration-300 group-hover:scale-105 ${iconStyle}`}
+        >
+          <Icon size={20} />
+        </div>
+      </div>
+    </div>
+  </Reveal>
+);
+
+/* ----------------------------------
    Loading state
 ---------------------------------- */
 
 const BookingLoader = () => (
-  <div className="flex min-h-[360px] flex-col items-center justify-center px-4">
-    <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-50 dark:bg-emerald-500/10">
+  <div
+    className="flex min-h-[360px] flex-col items-center justify-center px-4"
+    role="status"
+    aria-live="polite"
+  >
+    <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-50">
       <Loader2
-        size={25}
+        size={26}
         className="animate-spin text-emerald-600"
       />
     </div>
 
-    <h2 className="mt-5 text-base font-semibold text-slate-900 dark:text-white">
+    <h2 className="mt-5 text-lg font-bold text-slate-900">
       Loading bookings
     </h2>
 
-    <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-      Please wait while we fetch your booking information.
+    <p className="mt-2 text-sm text-slate-500">
+      Please wait while we retrieve your booking information.
     </p>
   </div>
 );
@@ -190,8 +310,8 @@ const EmptyState = ({
   hasBookings,
   onClear,
 }) => (
-  <div className="rounded-2xl border border-slate-200 bg-white px-5 py-14 text-center shadow-sm dark:border-slate-800 dark:bg-slate-900">
-    <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10">
+  <div className="rounded-2xl border border-slate-200 bg-white px-5 py-14 text-center shadow-sm">
+    <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600">
       {hasBookings ? (
         <Search size={27} />
       ) : (
@@ -199,15 +319,15 @@ const EmptyState = ({
       )}
     </div>
 
-    <h2 className="mt-5 text-lg font-bold text-slate-900 dark:text-white">
+    <h2 className="mt-5 text-lg font-bold text-slate-900">
       {hasBookings
         ? "No matching bookings"
         : "No bookings yet"}
     </h2>
 
-    <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-500 dark:text-slate-400">
+    <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-500">
       {hasBookings
-        ? "We couldn't find any bookings matching your search. Try another keyword or change the status filter."
+        ? "No bookings match your current search. Try another keyword or change the status filter."
         : "When customers book one of your turfs, their booking information will appear here."}
     </p>
 
@@ -215,7 +335,7 @@ const EmptyState = ({
       <button
         type="button"
         onClick={onClear}
-        className="mt-5 inline-flex items-center gap-2 rounded-xl bg-emerald-50 px-4 py-2.5 text-sm font-semibold text-emerald-700 transition hover:bg-emerald-100 dark:bg-emerald-500/10 dark:text-emerald-400 dark:hover:bg-emerald-500/20"
+        className="mt-5 inline-flex items-center gap-2 rounded-xl bg-emerald-50 px-4 py-2.5 text-sm font-semibold text-emerald-700 transition hover:bg-emerald-100"
       >
         <XCircle size={15} />
         Clear filters
@@ -223,91 +343,6 @@ const EmptyState = ({
     )}
   </div>
 );
-
-/* ----------------------------------
-   Summary card
----------------------------------- */
-
-const SummaryCard = ({
-  label,
-  value,
-  icon: Icon,
-  iconStyle,
-  description,
-  delay = 0,
-}) => (
-  <Reveal
-    delay={delay}
-    className="h-full"
-  >
-    <div className="group h-full rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition duration-300 hover:-translate-y-1 hover:border-emerald-200 hover:shadow-lg hover:shadow-slate-200/50 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-emerald-500/30 dark:hover:shadow-none sm:p-6">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-sm font-medium text-slate-500 dark:text-slate-400">
-            {label}
-          </p>
-
-          <p className="mt-3 break-words text-2xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-3xl">
-            {value}
-          </p>
-
-          <p className="mt-2 text-xs text-slate-400 dark:text-slate-500">
-            {description}
-          </p>
-        </div>
-
-        <div
-          className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl transition duration-300 group-hover:scale-105 ${iconStyle}`}
-        >
-          <Icon size={21} />
-        </div>
-      </div>
-    </div>
-  </Reveal>
-);
-
-/* ----------------------------------
-   Booking information item
----------------------------------- */
-
-const BookingInfo = ({
-  icon: Icon,
-  children,
-  href,
-  className = "",
-}) => {
-  const content = (
-    <>
-      <Icon
-        size={16}
-        className="shrink-0 text-emerald-600 dark:text-emerald-400"
-      />
-
-      <span className="min-w-0 break-words">
-        {children}
-      </span>
-    </>
-  );
-
-  if (href) {
-    return (
-      <a
-        href={href}
-        className={`flex min-w-0 items-center gap-2.5 text-sm text-slate-600 transition hover:text-emerald-600 dark:text-slate-300 dark:hover:text-emerald-400 ${className}`}
-      >
-        {content}
-      </a>
-    );
-  }
-
-  return (
-    <div
-      className={`flex min-w-0 items-center gap-2.5 text-sm text-slate-600 dark:text-slate-300 ${className}`}
-    >
-      {content}
-    </div>
-  );
-};
 
 /* ----------------------------------
    Booking card
@@ -322,91 +357,102 @@ const BookingCard = ({
   const status = normalizeStatus(booking.status);
   const isUpdating = updatingId === booking._id;
 
+  const amount = getBookingAmount(booking);
+
+  const customerName =
+    booking.userName ||
+    booking.userEmail ||
+    "Customer";
+
   return (
-    <Reveal
-      delay={Math.min(index * 0.04, 0.16)}
-    >
-      <article className="group overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition duration-300 hover:border-emerald-200 hover:shadow-lg hover:shadow-slate-200/40 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-emerald-500/30 dark:hover:shadow-none">
+    <Reveal delay={Math.min(index * 0.035, 0.14)}>
+      <article className="group overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-all duration-300 hover:border-emerald-200 hover:shadow-lg hover:shadow-slate-200/40">
         <div className="p-5 sm:p-6">
           <div className="flex flex-col gap-5 xl:flex-row xl:items-start xl:justify-between">
             {/* Booking details */}
 
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-3">
-                <h2 className="break-words text-lg font-bold tracking-tight text-slate-900 dark:text-white sm:text-xl">
+                <h3 className="break-words text-lg font-bold tracking-tight text-slate-900 sm:text-xl">
                   {booking.turfName || "Turf Booking"}
-                </h2>
+                </h3>
 
-                <span
-                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold ${getBookingStatusStyle(status)}`}
-                >
-                  <span className="h-1.5 w-1.5 rounded-full bg-current" />
-                  {formatStatus(status)}
-                </span>
+                <StatusBadge status={status} />
               </div>
 
               {booking.turfLocation && (
-                <div className="mt-2 flex items-start gap-2 text-sm text-slate-500 dark:text-slate-400">
+                <div className="mt-2 flex items-start gap-2 text-sm text-slate-500">
                   <MapPin
                     size={15}
                     className="mt-0.5 shrink-0 text-emerald-600"
                   />
+
                   <span className="break-words">
                     {booking.turfLocation}
                   </span>
                 </div>
               )}
 
-              {/* Information grid */}
-
               <div className="mt-6 grid gap-x-6 gap-y-4 sm:grid-cols-2 xl:max-w-3xl">
-                <BookingInfo icon={CalendarDays}>
-                  {formatDate(booking.date)}
-                </BookingInfo>
+                <BookingInfo
+                  icon={CalendarDays}
+                  label="Booking Date"
+                  value={formatDate(booking.date)}
+                />
 
-                <BookingInfo icon={Clock3}>
-                  {booking.startTime || "--:--"} -{" "}
-                  {booking.endTime || "--:--"}
-                </BookingInfo>
+                <BookingInfo
+                  icon={Clock3}
+                  label="Time Slot"
+                  value={`${
+                    booking.startTime || "--:--"
+                  } - ${booking.endTime || "--:--"}`}
+                />
 
-                <BookingInfo icon={UserRound}>
-                  {booking.userName ||
-                    booking.userEmail ||
-                    "Customer"}
-                </BookingInfo>
+                <BookingInfo
+                  icon={UserRound}
+                  label="Customer"
+                  value={customerName}
+                />
 
-                {booking.userPhone ? (
+                {booking.userPhone && (
                   <BookingInfo
                     icon={Phone}
+                    label="Phone Number"
+                    value={booking.userPhone}
                     href={`tel:${booking.userPhone}`}
-                  >
-                    {booking.userPhone}
-                  </BookingInfo>
-                ) : null}
+                  />
+                )}
               </div>
 
+              {booking.userEmail && (
+                <p className="mt-5 break-all border-t border-slate-100 pt-4 text-xs text-slate-400">
+                  Customer email:{" "}
+                  <span className="font-medium text-slate-500">
+                    {booking.userEmail}
+                  </span>
+                </p>
+              )}
+
               {booking._id && (
-                <div className="mt-6 border-t border-slate-100 pt-4 dark:border-slate-800">
-                  <p className="break-all text-xs text-slate-400 dark:text-slate-500">
-                    Booking ID:{" "}
-                    <span className="font-medium text-slate-500 dark:text-slate-400">
-                      {booking._id}
-                    </span>
-                  </p>
-                </div>
+                <p className="mt-2 break-all text-xs text-slate-400">
+                  Booking ID:{" "}
+                  <span className="font-medium text-slate-500">
+                    {booking._id}
+                  </span>
+                </p>
               )}
             </div>
 
             {/* Amount and actions */}
 
-            <div className="flex flex-row items-center justify-between gap-4 border-t border-slate-100 pt-5 xl:min-w-[190px] xl:flex-col xl:items-end xl:border-l xl:border-t-0 xl:pl-6 xl:pt-0 dark:border-slate-800">
+            <div className="flex flex-row items-center justify-between gap-4 border-t border-slate-100 pt-5 xl:min-w-[195px] xl:flex-col xl:items-end xl:border-l xl:border-t-0 xl:pl-6 xl:pt-0">
               <div className="xl:text-right">
-                <p className="text-xs font-medium text-slate-400 dark:text-slate-500">
+                <p className="text-xs font-medium text-slate-400">
                   Booking Amount
                 </p>
 
-                <p className="mt-1 text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-                  {formatCurrency(getBookingAmount(booking))}
+                <p className="mt-1 text-2xl font-bold tracking-tight text-slate-900">
+                  {formatCurrency(amount)}
                 </p>
               </div>
 
@@ -418,7 +464,7 @@ const BookingCard = ({
                     onClick={() =>
                       onUpdateStatus(booking, "confirmed")
                     }
-                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-3.5 py-2.5 text-sm font-semibold text-white shadow-sm shadow-emerald-600/15 transition duration-200 hover:bg-emerald-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+                    className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-3.5 py-2 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:bg-emerald-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {isUpdating ? (
                       <Loader2
@@ -438,7 +484,7 @@ const BookingCard = ({
                     onClick={() =>
                       onUpdateStatus(booking, "cancelled")
                     }
-                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-red-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-red-600 transition duration-200 hover:bg-red-50 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 dark:border-red-500/30 dark:bg-slate-900 dark:text-red-400 dark:hover:bg-red-500/10"
+                    className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-red-200 bg-white px-3.5 py-2 text-sm font-semibold text-red-600 transition-all duration-200 hover:bg-red-50 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {isUpdating ? (
                       <Loader2
@@ -457,16 +503,16 @@ const BookingCard = ({
           </div>
         </div>
 
-        {/* Pending indicator */}
+        {/* Status indicator */}
 
         {status === "pending" && (
-          <div className="h-1 w-full bg-amber-100 dark:bg-amber-500/10">
+          <div className="h-1 w-full bg-amber-100">
             <div className="h-full w-1/3 rounded-r-full bg-amber-400" />
           </div>
         )}
 
         {status === "confirmed" && (
-          <div className="h-1 w-full bg-emerald-100 dark:bg-emerald-500/10">
+          <div className="h-1 w-full bg-emerald-100">
             <div className="h-full w-1/3 rounded-r-full bg-emerald-500" />
           </div>
         )}
@@ -490,6 +536,7 @@ const OwnerBookings = () => {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [refreshKey, setRefreshKey] = useState(0);
+  const userEmail = currentUser?.email;
 
   /* ----------------------------------
      Fetch owner bookings
@@ -497,7 +544,7 @@ const OwnerBookings = () => {
 
   const fetchBookings = useCallback(
     async (signal) => {
-      if (!currentUser?.email) {
+      if (!userEmail) {
         setBookings([]);
         setLoadError("Please sign in to view your bookings.");
         setLoading(false);
@@ -511,7 +558,9 @@ const OwnerBookings = () => {
         const token = await auth.currentUser?.getIdToken();
 
         if (!token) {
-          throw new Error("Please sign in to view your bookings.");
+          throw new Error(
+            "Please sign in to view your bookings."
+          );
         }
 
         const headers = {
@@ -519,13 +568,14 @@ const OwnerBookings = () => {
           Authorization: `Bearer ${token}`,
         };
 
-        // Get owner's turfs.
-
         const turfResponse = await fetch(
           `${API_URL}/owner/turfs/${encodeURIComponent(
-            currentUser.email
+            userEmail
           )}`,
-          { signal, headers }
+          {
+            signal,
+            headers,
+          }
         );
 
         if (!turfResponse.ok) {
@@ -559,48 +609,56 @@ const OwnerBookings = () => {
           return;
         }
 
-        // Fetch bookings for each owner turf.
+        const validTurfs = turfs.filter(
+          (turf) => turf?._id
+        );
+
+        if (validTurfs.length === 0) {
+          setBookings([]);
+          return;
+        }
 
         const results = await Promise.allSettled(
-          turfs
-            .filter((turf) => turf?._id)
-            .map(async (turf) => {
-              const response = await fetch(
-                `${API_URL}/bookings/turf/${encodeURIComponent(
-                  turf._id
-                )}`,
-                { signal, headers }
+          validTurfs.map(async (turf) => {
+            const response = await fetch(
+              `${API_URL}/bookings/turf/${encodeURIComponent(
+                turf._id
+              )}`,
+              {
+                signal,
+                headers,
+              }
+            );
+
+            if (!response.ok) {
+              throw new Error(
+                `Failed to load bookings for ${
+                  turf.name || "a turf"
+                }.`
               );
+            }
 
-              if (!response.ok) {
-                throw new Error(
-                  `Failed to load bookings for ${
-                    turf.name || "a turf"
-                  }.`
-                );
-              }
+            const data = await response.json();
 
-              const data = await response.json();
+            if (!Array.isArray(data)) {
+              throw new Error(
+                "Invalid booking data returned by the server."
+              );
+            }
 
-              if (!Array.isArray(data)) {
-                throw new Error(
-                  "Invalid booking data returned by the server."
-                );
-              }
-
-              return data.map((booking) => ({
-                ...booking,
-                turfName:
-                  booking.turfName ||
-                  turf.name ||
-                  "Turf Booking",
-                turfLocation:
-                  booking.turfLocation ||
-                  turf.location ||
-                  "",
-                turfId: booking.turfId || turf._id,
-              }));
-            })
+            return data.map((booking) => ({
+              ...booking,
+              turfName:
+                booking.turfName ||
+                turf.name ||
+                "Turf Booking",
+              turfLocation:
+                booking.turfLocation ||
+                turf.location ||
+                "",
+              turfId: booking.turfId || turf._id,
+            }));
+          })
         );
 
         if (signal?.aborted) return;
@@ -613,9 +671,9 @@ const OwnerBookings = () => {
           if (result.status === "fulfilled") {
             successfulRequests += 1;
             allBookings.push(...result.value);
-          } else if (
-            result.reason?.name !== "AbortError"
-          ) {
+          } else {
+            if (result.reason?.name === "AbortError") return;
+
             failedRequests += 1;
 
             console.error(
@@ -624,8 +682,6 @@ const OwnerBookings = () => {
             );
           }
         });
-
-        // If every booking request failed, show a proper error.
 
         if (
           successfulRequests === 0 &&
@@ -636,7 +692,7 @@ const OwnerBookings = () => {
           );
         }
 
-        // Remove duplicate bookings.
+        // Deduplicate booking records.
 
         const uniqueBookings = [
           ...new Map(
@@ -649,7 +705,7 @@ const OwnerBookings = () => {
           ).values(),
         ];
 
-        // Sort newest bookings first.
+        // Sort newest first.
 
         uniqueBookings.sort((a, b) => {
           const dateA = new Date(
@@ -669,15 +725,16 @@ const OwnerBookings = () => {
         setBookings(uniqueBookings);
 
         if (failedRequests > 0) {
-          toast.error(
-            `Some bookings could not be loaded (${failedRequests} request${
-              failedRequests === 1 ? "" : "s"
-            } failed).`
-          );
+          const message = `Some bookings could not be loaded (${failedRequests} request${
+            failedRequests === 1 ? "" : "s"
+          } failed).`;
+
+          setLoadError(message);
+          toast.error(message);
         }
       } catch (error) {
         if (
-          error.name === "AbortError" ||
+          error?.name === "AbortError" ||
           signal?.aborted
         ) {
           return;
@@ -698,12 +755,14 @@ const OwnerBookings = () => {
         }
       }
     },
-    [currentUser?.email]
+    [userEmail]
   );
 
   useEffect(() => {
     const controller = new AbortController();
 
+    // The effect intentionally starts the data request and its loading state.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchBookings(controller.signal);
 
     return () => controller.abort();
@@ -748,7 +807,9 @@ const OwnerBookings = () => {
       const token = await auth.currentUser?.getIdToken();
 
       if (!token) {
-        throw new Error("Please sign in to update this booking.");
+        throw new Error(
+          "Please sign in to update this booking."
+        );
       }
 
       const response = await fetch(
@@ -772,8 +833,6 @@ const OwnerBookings = () => {
         );
       }
 
-      // Update local UI only after server success.
-
       setBookings((previous) =>
         previous.map((item) =>
           item._id === booking._id
@@ -788,10 +847,7 @@ const OwnerBookings = () => {
           : "Booking cancelled successfully."
       );
     } catch (error) {
-      console.error(
-        "Update booking error:",
-        error
-      );
+      console.error("Update booking error:", error);
 
       toast.error(
         error.message || "Failed to update booking."
@@ -822,16 +878,8 @@ const OwnerBookings = () => {
           normalizeStatus(booking.status) === "confirmed"
       )
       .reduce(
-        (total, booking) => {
-          const amount = Number(
-            getBookingAmount(booking)
-          );
-
-          return (
-            total +
-            (Number.isFinite(amount) ? amount : 0)
-          );
-        },
+        (total, booking) =>
+          total + getBookingAmount(booking),
         0
       );
 
@@ -880,7 +928,7 @@ const OwnerBookings = () => {
   }, [bookings, search, statusFilter]);
 
   /* ----------------------------------
-     Summary cards data
+     Summary cards
   ---------------------------------- */
 
   const summaryCards = [
@@ -888,35 +936,36 @@ const OwnerBookings = () => {
       label: "Total Bookings",
       value: summary.total,
       icon: CalendarDays,
-      iconStyle:
-        "bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-400",
+      iconStyle: "bg-blue-50 text-blue-600",
       description: "All booking requests",
     },
     {
       label: "Pending Requests",
       value: summary.pending,
-      icon: Clock3,
-      iconStyle:
-        "bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-400",
+      icon: CalendarClock,
+      iconStyle: "bg-amber-50 text-amber-600",
       description: "Waiting for your response",
     },
     {
-      label: "Confirmed",
+      label: "Confirmed Bookings",
       value: summary.confirmed,
       icon: CalendarCheck,
-      iconStyle:
-        "bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400",
+      iconStyle: "bg-emerald-50 text-emerald-600",
       description: "Successfully confirmed",
     },
     {
       label: "Confirmed Booking Value",
       value: formatCurrency(summary.revenue),
       icon: Wallet,
-      iconStyle:
-        "bg-violet-50 text-violet-600 dark:bg-violet-500/10 dark:text-violet-400",
+      iconStyle: "bg-violet-50 text-violet-600",
       description: "Value of confirmed bookings",
     },
   ];
+
+  const clearFilters = () => {
+    setSearch("");
+    setStatusFilter("all");
+  };
 
   /* ----------------------------------
      Initial loading
@@ -932,17 +981,17 @@ const OwnerBookings = () => {
 
   if (loadError && bookings.length === 0) {
     return (
-      <div className="flex min-h-[360px] items-center justify-center">
-        <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm dark:border-slate-800 dark:bg-slate-900">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-red-50 text-red-500 dark:bg-red-500/10">
+      <div className="flex min-h-[360px] items-center justify-center px-4">
+        <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-7 text-center shadow-sm">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-red-50 text-red-500">
             <AlertCircle size={27} />
           </div>
 
-          <h2 className="mt-5 text-lg font-bold text-slate-900 dark:text-white">
+          <h2 className="mt-5 text-lg font-bold text-slate-900">
             Unable to load bookings
           </h2>
 
-          <p className="mt-2 text-sm leading-6 text-slate-500 dark:text-slate-400">
+          <p className="mt-2 text-sm leading-6 text-slate-500">
             {loadError}
           </p>
 
@@ -964,8 +1013,8 @@ const OwnerBookings = () => {
   ================================== */
 
   return (
-    <section className="space-y-7 sm:space-y-8">
-      {/* Page header */}
+    <section className="space-y-7 pb-8 sm:space-y-8">
+      {/* Page Header */}
 
       <Reveal>
         <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
@@ -973,18 +1022,18 @@ const OwnerBookings = () => {
             <div className="flex items-center gap-2">
               <span className="h-2 w-2 rounded-full bg-emerald-500" />
 
-              <span className="text-xs font-semibold uppercase tracking-[0.16em] text-emerald-600 dark:text-emerald-400">
+              <span className="text-xs font-semibold uppercase tracking-[0.16em] text-emerald-600">
                 Owner Dashboard
               </span>
             </div>
 
-            <h1 className="mt-2 text-2xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-3xl">
+            <h1 className="mt-2 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
               Manage Bookings
             </h1>
 
-            <p className="mt-2 max-w-xl text-sm leading-6 text-slate-500 dark:text-slate-400">
+            <p className="mt-2 max-w-xl text-sm leading-6 text-slate-500">
               Review customer reservations, manage booking
-              requests, and keep track of your turf activity.
+              requests, and monitor your turf activity.
             </p>
           </div>
 
@@ -992,7 +1041,7 @@ const OwnerBookings = () => {
             type="button"
             onClick={handleRefresh}
             disabled={loading}
-            className="inline-flex min-h-11 items-center justify-center gap-2 self-start rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition duration-200 hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 sm:self-center dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-emerald-500/30 dark:hover:bg-emerald-500/10 dark:hover:text-emerald-400"
+            className="inline-flex min-h-11 items-center justify-center gap-2 self-start rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition-all duration-200 hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 sm:self-center"
           >
             <RefreshCw
               size={16}
@@ -1008,7 +1057,7 @@ const OwnerBookings = () => {
       {loadError && bookings.length > 0 && (
         <div
           role="alert"
-          className="flex flex-col gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 sm:flex-row sm:items-center sm:justify-between dark:border-amber-500/20 dark:bg-amber-500/10"
+          className="flex flex-col gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 sm:flex-row sm:items-center sm:justify-between"
         >
           <div className="flex items-start gap-3">
             <AlertCircle
@@ -1016,7 +1065,7 @@ const OwnerBookings = () => {
               className="mt-0.5 shrink-0 text-amber-600"
             />
 
-            <p className="text-sm leading-6 text-amber-800 dark:text-amber-300">
+            <p className="text-sm leading-6 text-amber-800">
               {loadError}
             </p>
           </div>
@@ -1024,37 +1073,37 @@ const OwnerBookings = () => {
           <button
             type="button"
             onClick={handleRefresh}
-            className="shrink-0 text-left text-sm font-semibold text-amber-700 hover:underline dark:text-amber-300"
+            className="shrink-0 text-left text-sm font-semibold text-amber-700 hover:underline"
           >
             Try again
           </button>
         </div>
       )}
 
-      {/* Summary */}
+      {/* Summary Cards */}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {summaryCards.map((card, index) => (
           <SummaryCard
             key={card.label}
             {...card}
-            delay={index * 0.06}
+            delay={index * 0.05}
           />
         ))}
       </div>
 
-      {/* Search and filters */}
+      {/* Search and Filters */}
 
       <Reveal>
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-5">
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
           <div className="mb-4 flex items-center gap-2">
             <Filter
               size={17}
-              className="text-emerald-600 dark:text-emerald-400"
+              className="text-emerald-600"
             />
 
-            <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
-              Find bookings
+            <h2 className="text-sm font-bold text-slate-900">
+              Find Bookings
             </h2>
           </div>
 
@@ -1073,7 +1122,7 @@ const OwnerBookings = () => {
                 }
                 placeholder="Search turf, customer, phone or booking ID..."
                 aria-label="Search bookings"
-                className="h-12 w-full rounded-xl border border-slate-200 bg-slate-50 pl-11 pr-4 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:bg-white focus:ring-4 focus:ring-emerald-500/10 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:focus:border-emerald-500 dark:focus:bg-slate-800"
+                className="h-12 w-full rounded-xl border border-slate-200 bg-slate-50 pl-11 pr-4 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:bg-white focus:ring-4 focus:ring-emerald-500/10"
               />
             </div>
 
@@ -1084,7 +1133,7 @@ const OwnerBookings = () => {
                   setStatusFilter(event.target.value)
                 }
                 aria-label="Filter bookings by status"
-                className="h-12 w-full appearance-none rounded-xl border border-slate-200 bg-slate-50 px-4 pr-10 text-sm font-medium text-slate-700 outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                className="h-12 w-full appearance-none rounded-xl border border-slate-200 bg-slate-50 px-4 pr-10 text-sm font-semibold text-slate-700 outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10"
               >
                 {STATUS_OPTIONS.map((option) => (
                   <option
@@ -1104,13 +1153,13 @@ const OwnerBookings = () => {
           </div>
 
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-            <p className="text-xs text-slate-400 dark:text-slate-500">
+            <p className="text-xs text-slate-400">
               Showing{" "}
-              <span className="font-semibold text-slate-600 dark:text-slate-300">
+              <span className="font-bold text-slate-700">
                 {filteredBookings.length}
               </span>{" "}
               of{" "}
-              <span className="font-semibold text-slate-600 dark:text-slate-300">
+              <span className="font-bold text-slate-700">
                 {bookings.length}
               </span>{" "}
               bookings
@@ -1119,11 +1168,8 @@ const OwnerBookings = () => {
             {(search || statusFilter !== "all") && (
               <button
                 type="button"
-                onClick={() => {
-                  setSearch("");
-                  setStatusFilter("all");
-                }}
-                className="text-xs font-semibold text-emerald-600 transition hover:text-emerald-700 dark:text-emerald-400"
+                onClick={clearFilters}
+                className="text-xs font-bold text-emerald-600 transition hover:text-emerald-700"
               >
                 Reset filters
               </button>
@@ -1132,23 +1178,23 @@ const OwnerBookings = () => {
         </div>
       </Reveal>
 
-      {/* Booking list */}
+      {/* Booking List */}
 
       <div>
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+            <h2 className="text-lg font-bold text-slate-900">
               Booking Requests
             </h2>
 
-            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+            <p className="mt-1 text-sm text-slate-500">
               All customer reservations for your turfs.
             </p>
           </div>
 
           {loading && (
             <div
-              className="flex items-center gap-2 text-xs font-medium text-emerald-600 dark:text-emerald-400"
+              className="flex items-center gap-2 text-xs font-semibold text-emerald-600"
               role="status"
             >
               <Loader2
@@ -1164,51 +1210,70 @@ const OwnerBookings = () => {
           <Reveal>
             <EmptyState
               hasBookings={bookings.length > 0}
-              onClear={() => {
-                setSearch("");
-                setStatusFilter("all");
-              }}
+              onClear={clearFilters}
             />
           </Reveal>
         ) : (
           <div className="space-y-4">
-            {filteredBookings.map((booking, index) => (
-              <BookingCard
-                key={booking._id}
-                booking={booking}
-                index={index}
-                updatingId={updatingId}
-                onUpdateStatus={updateBookingStatus}
-              />
-            ))}
+            <AnimatePresence mode="popLayout">
+              {filteredBookings.map((booking, index) => (
+                <motion.div
+                  key={booking._id}
+                  layout
+                  initial={{
+                    opacity: 0,
+                    y: -20,
+                  }}
+                  animate={{
+                    opacity: 1,
+                    y: 0,
+                  }}
+                  exit={{
+                    opacity: 0,
+                    y: -8,
+                  }}
+                  transition={{
+                    duration: 0.3,
+                    ease: [0.22, 1, 0.36, 1],
+                  }}
+                >
+                  <BookingCard
+                    booking={booking}
+                    index={index}
+                    updatingId={updatingId}
+                    onUpdateStatus={updateBookingStatus}
+                  />
+                </motion.div>
+              ))}
+            </AnimatePresence>
           </div>
         )}
       </div>
 
-      {/* Footer information */}
+      {/* Footer Information */}
 
       {bookings.length > 0 && (
         <Reveal>
-          <div className="flex flex-col gap-3 rounded-2xl border border-emerald-100 bg-emerald-50/70 p-4 sm:flex-row sm:items-center sm:justify-between dark:border-emerald-500/15 dark:bg-emerald-500/5">
+          <div className="flex flex-col gap-3 rounded-2xl border border-emerald-100 bg-emerald-50/70 p-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-start gap-3">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-emerald-600">
                 <CalendarCheck size={18} />
               </div>
 
               <div>
-                <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">
+                <p className="text-sm font-bold text-slate-800">
                   Keep your bookings up to date
                 </p>
 
-                <p className="mt-1 text-xs leading-5 text-slate-500 dark:text-slate-400">
+                <p className="mt-1 text-xs leading-5 text-slate-500">
                   Review pending requests and confirm reservations
                   when they are ready.
                 </p>
               </div>
             </div>
 
-            <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
-              Booking management
+            <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-700">
+              Booking Management
               <ArrowUpRight size={14} />
             </div>
           </div>

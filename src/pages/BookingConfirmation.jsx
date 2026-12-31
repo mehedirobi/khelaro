@@ -5,7 +5,6 @@ import {
   ArrowLeft,
   ArrowRight,
   CalendarDays,
-  CheckCircle2,
   Clock3,
   CreditCard,
   MapPin,
@@ -150,17 +149,6 @@ const BookingConfirmation = () => {
   const [error, setError] = useState("");
   const [retryKey, setRetryKey] = useState(0);
   const [imageFailed, setImageFailed] = useState(false);
-  const [clock, setClock] = useState(() => Date.now());
-
-  useEffect(() => {
-    const timer = window.setInterval(
-      () => setClock(Date.now()),
-      30_000
-    );
-
-    return () => window.clearInterval(timer);
-  }, []);
-
   useEffect(() => {
     const controller = new AbortController();
 

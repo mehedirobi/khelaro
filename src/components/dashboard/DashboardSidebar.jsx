@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { NavLink, Link } from "react-router-dom";
 import {
   LayoutDashboard,
@@ -7,7 +7,6 @@ import {
   UserRound,
   ArrowUpRight,
   ChevronRight,
-  Loader2,
 } from "lucide-react";
 import { motion, useReducedMotion } from "framer-motion";
 
@@ -216,10 +215,6 @@ function UserProfile({
 }) {
   const [imageError, setImageError] = useState(false);
 
-  useEffect(() => {
-    setImageError(false);
-  }, [photo]);
-
   return (
     <div
       className="
@@ -303,28 +298,25 @@ const DashboardSidebar = () => {
   const { currentUser } = useAuth();
   const reduceMotion = useReducedMotion();
 
-  const [userData, setUserData] = useState(null);
+  const [fetchedUser, setFetchedUser] = useState(null);
 
   const userEmail =
     currentUser?.email?.trim().toLowerCase() || "";
+  const cachedUser = useMemo(
+    () => (userEmail ? getCachedUser(userEmail) : null),
+    [userEmail]
+  );
 
   // ------------------------------------------------
   // Fetch user information
   // ------------------------------------------------
 
   useEffect(() => {
-    if (!userEmail) {
-      setUserData(null);
-      return;
-    }
+    if (!userEmail) return;
 
     const controller = new AbortController();
 
     const loadUserData = async () => {
-      const cachedUser = getCachedUser(userEmail);
-
-      setUserData(cachedUser);
-
       try {
         const response = await fetch(
           `${API_URL}/users/${encodeURIComponent(userEmail)}`,
@@ -354,7 +346,7 @@ const DashboardSidebar = () => {
 
         if (controller.signal.aborted) return;
 
-        setUserData(mongoUser);
+        setFetchedUser(mongoUser);
         saveCachedUser(mongoUser);
       } catch (error) {
         if (error.name !== "AbortError") {
@@ -371,6 +363,11 @@ const DashboardSidebar = () => {
   // ------------------------------------------------
   // User information
   // ------------------------------------------------
+
+  const userData =
+    fetchedUser?.email?.trim().toLowerCase() === userEmail
+      ? fetchedUser
+      : cachedUser;
 
   const userName =
     userData?.name?.trim() ||
@@ -482,6 +479,7 @@ const DashboardSidebar = () => {
         </div>
 
         <UserProfile
+          key={userPhoto || userName}
           userName={userName}
           email={displayedEmail}
           photo={userPhoto}
