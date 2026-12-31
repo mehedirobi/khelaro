@@ -27,6 +27,7 @@ import {
 import toast from "react-hot-toast";
 
 import { AuthContext } from "../contexts/AuthProvider";
+import { auth } from "../firebase/firebase.config";
 
 const API_URL = (
   import.meta.env.VITE_API_URL || "http://localhost:3000"
@@ -507,13 +508,24 @@ const OwnerBookings = () => {
       setLoadError("");
 
       try {
+        const token = await auth.currentUser?.getIdToken();
+
+        if (!token) {
+          throw new Error("Please sign in to view your bookings.");
+        }
+
+        const headers = {
+          Accept: "application/json",
+          Authorization: `Bearer ${token}`,
+        };
+
         // Get owner's turfs.
 
         const turfResponse = await fetch(
           `${API_URL}/owner/turfs/${encodeURIComponent(
             currentUser.email
           )}`,
-          { signal }
+          { signal, headers }
         );
 
         if (!turfResponse.ok) {
@@ -522,7 +534,17 @@ const OwnerBookings = () => {
           );
         }
 
-        const turfs = await turfResponse.json();
+        const turfData = await turfResponse.json();
+
+        if (turfData?.success === false) {
+          throw new Error(
+            turfData.message ||
+              turfData.error ||
+              "Unable to load your turfs."
+          );
+        }
+
+        const turfs = turfData?.turfs;
 
         if (!Array.isArray(turfs)) {
           throw new Error(
@@ -547,7 +569,7 @@ const OwnerBookings = () => {
                 `${API_URL}/bookings/turf/${encodeURIComponent(
                   turf._id
                 )}`,
-                { signal }
+                { signal, headers }
               );
 
               if (!response.ok) {
@@ -723,6 +745,12 @@ const OwnerBookings = () => {
     try {
       setUpdatingId(booking._id);
 
+      const token = await auth.currentUser?.getIdToken();
+
+      if (!token) {
+        throw new Error("Please sign in to update this booking.");
+      }
+
       const response = await fetch(
         `${API_URL}/bookings/${encodeURIComponent(
           booking._id
@@ -731,6 +759,8 @@ const OwnerBookings = () => {
           method: "PATCH",
           headers: {
             "Content-Type": "application/json",
+            Accept: "application/json",
+            Authorization: `Bearer ${token}`,
           },
           body: JSON.stringify({ status }),
         }

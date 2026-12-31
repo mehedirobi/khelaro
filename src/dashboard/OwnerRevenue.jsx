@@ -25,6 +25,7 @@ import {
 import toast from "react-hot-toast";
 
 import { AuthContext } from "../contexts/AuthProvider";
+import { auth } from "../firebase/firebase.config";
 
 const API_URL = (
   import.meta.env.VITE_API_URL || "http://localhost:3000"
@@ -377,20 +378,41 @@ const OwnerRevenue = () => {
       setError("");
 
       try {
+        const token = await auth.currentUser?.getIdToken();
+
+        if (!token) {
+          throw new Error("Please sign in to view your revenue.");
+        }
+
+        const headers = {
+          Accept: "application/json",
+          Authorization: `Bearer ${token}`,
+        };
+
         // Get the current owner's turfs.
 
         const turfResponse = await fetch(
           `${API_URL}/owner/turfs/${encodeURIComponent(
             currentUser.email
           )}`,
-          { signal }
+          { signal, headers }
         );
 
         if (!turfResponse.ok) {
           throw new Error(await readError(turfResponse));
         }
 
-        const turfs = await turfResponse.json();
+        const turfData = await turfResponse.json();
+
+        if (turfData?.success === false) {
+          throw new Error(
+            turfData.message ||
+              turfData.error ||
+              "Unable to load your turfs."
+          );
+        }
+
+        const turfs = turfData?.turfs;
 
         if (!Array.isArray(turfs)) {
           throw new Error(
@@ -422,7 +444,7 @@ const OwnerRevenue = () => {
               `${API_URL}/bookings/turf/${encodeURIComponent(
                 turf._id
               )}`,
-              { signal }
+              { signal, headers }
             );
 
             if (!response.ok) {

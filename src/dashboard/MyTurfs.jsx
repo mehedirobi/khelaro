@@ -31,6 +31,7 @@ import {
 import toast from "react-hot-toast";
 
 import { AuthContext } from "../contexts/AuthProvider";
+import { auth } from "../firebase/firebase.config";
 
 const API_URL = (
   import.meta.env.VITE_API_URL || "http://localhost:3000"
@@ -214,25 +215,49 @@ const MyTurfs = () => {
       setLoadError("");
 
       try {
+        const token = await auth.currentUser?.getIdToken();
+
+        if (!token) {
+          throw new Error("Please sign in to view your turf listings.");
+        }
+
         const response = await fetch(
           `${API_URL}/owner/turfs/${encodeURIComponent(
             currentUser.email
           )}`,
-          { signal: controller.signal }
+          {
+            signal: controller.signal,
+            headers: {
+              Accept: "application/json",
+              Authorization: `Bearer ${token}`,
+            },
+          }
         );
 
+        const data = await response.json().catch(() => null);
+
         if (!response.ok) {
-          throw new Error("Unable to load your turf listings.");
+          throw new Error(
+            data?.message ||
+              data?.error ||
+              "Unable to load your turf listings."
+          );
         }
 
-        const data = await response.json();
+        if (data?.success === false) {
+          throw new Error(
+            data.message ||
+              data.error ||
+              "Unable to load your turf listings."
+          );
+        }
 
-        if (!Array.isArray(data)) {
+        if (!Array.isArray(data?.turfs)) {
           throw new Error("The server returned an invalid turf list.");
         }
 
         if (!controller.signal.aborted) {
-          setTurfs(data);
+          setTurfs(data.turfs);
         }
       } catch (error) {
         if (error.name === "AbortError") return;
@@ -330,8 +355,18 @@ const MyTurfs = () => {
     setDeleteLoading(id);
 
     try {
+      const token = await auth.currentUser?.getIdToken();
+
+      if (!token) {
+        throw new Error("Please sign in to delete this turf.");
+      }
+
       const response = await fetch(`${API_URL}/turfs/${id}`, {
         method: "DELETE",
+        headers: {
+          Accept: "application/json",
+          Authorization: `Bearer ${token}`,
+        },
       });
 
       const data = await response.json().catch(() => ({}));
